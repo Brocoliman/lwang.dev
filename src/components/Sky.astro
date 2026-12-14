@@ -56,27 +56,29 @@ import Dither from './Dither.astro';
     let lit: Body | null = null, glow = 0, engaged = false;
 
     const draw = () => ctx.putImageData(new ImageData(renderSky(state, lit, glow, currentTheme()), W, H), 0, 0);
-    const label = () => canvas.setAttribute('aria-label', `Dithered hills with the sun and moon where they are now in ${CITIES[city].name}`);
+    const label = () => canvas.setAttribute('aria-label', `Dithered hills with the sun, or the moon opposite it, as they are now in ${CITIES[city].name}`);
     const describe = () => { caption.textContent = engaged ? describeSky(CITIES[city], lit) : ''; };
 
-    // Switching cities slides both bodies to their new places; azimuth takes the short way round.
+    // Switching cities slides the sun to its new place (azimuth the short way round) and the moon along its arc.
     let stopSlide = () => {};
-    const lerp = (a: any, b: any, k: number) => {
+    const lerpSun = (a: any, b: any, k: number) => {
       const dAz = ((b.az - a.az + 540) % 360) - 180;
       return { ...b, elev: a.elev + (b.elev - a.elev) * k, az: (a.az + dAz * k + 360) % 360 };
     };
+    // The moon slides along its arc when it is up in both cities; otherwise it just appears or goes.
+    const lerpMoon = (a: any, b: any, k: number) => (a.up && b.up ? { ...b, f: a.f + (b.f - a.f) * k } : b);
     const setCity = (c: City) => {
       city = c;
       try { localStorage.setItem(KEY, c); } catch {}
       for (const b of buttons) b.setAttribute('aria-pressed', String(b.dataset.city === c));
       label();
       const from = state, to = skyState(CITIES[c]);
-      if (lit && !isUp(lit, to[lit])) lit = null;
+      if (lit && !isUp(to, lit)) lit = null;
       describe();
       stopSlide();
       stopSlide = tween(700, (t) => {
         const k = ease(t);
-        state = { sun: lerp(from.sun, to.sun, k), moon: lerp(from.moon, to.moon, k) };
+        state = { sun: lerpSun(from.sun, to.sun, k), moon: lerpMoon(from.moon, to.moon, k) };
         draw();
       });
     };
@@ -117,7 +119,7 @@ import Dither from './Dither.astro';
     // Once a minute, move both bodies to now. A timer, not a frame loop.
     setInterval(() => {
       state = skyState(CITIES[city]);
-      if (lit && !isUp(lit, state[lit])) lit = null;
+      if (lit && !isUp(state, lit)) lit = null;
       draw(); describe();
     }, 60000);
 

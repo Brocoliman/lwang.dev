@@ -6,7 +6,7 @@
 import { spawn } from 'node:child_process';
 import { mkdir } from 'node:fs/promises';
 import { chromium } from 'playwright';
-import { CITIES, W, H, SCALE, skyState, project, SUN_R, MOON_R } from '../src/lib/sky.js';
+import { CITIES, SCALE, skyState, isUp, bodyXY } from '../src/lib/sky.js';
 
 const OUT = 'screenshots/';
 const VIEWPORTS = [
@@ -15,11 +15,12 @@ const VIEWPORTS = [
   { width: 390, height: 844 },
 ];
 const THEMES = ['dark', 'light'];
-// Three moments in New Haven for the sky: daytime with the moon up, night with it up, night with it down.
+// Three moments in New Haven for the sky. The moon is opposite the sun, so it's up exactly when the sun is down:
+// daytime (sun up), early evening (moon just risen, low on the left), late night (moon high).
 const SKY_MOMENTS = {
-  'day-moon-up': '2026-12-14T18:00:00Z',
-  'night-moon-up': '2026-12-15T23:00:00Z',
-  'night-moon-down': '2026-12-14T03:00:00Z',
+  'day-sun-up': '2026-12-14T18:00:00Z',
+  'evening-moon-rising': '2026-12-14T22:30:00Z',
+  'night-moon-high': '2026-12-15T03:00:00Z',
 };
 
 async function startPreview() {
@@ -188,7 +189,7 @@ async function motionChecks(base, failures) {
     await sleep(500);
     await page.locator('.tile.now').screenshot({ path: `${OUT}motion-${theme}-hover-sky.png` });
     const caption = (await page.locator('.sky-caption').textContent()).trim();
-    if (!/(Sun|Moon) (\d+° up|down)/.test(caption)) failures.push(`${where}: sky caption is "${caption}"`);
+    if (!/(Sun \d+° up|Moon up|down)/.test(caption)) failures.push(`${where}: sky caption is "${caption}"`);
     for (const f of await page.evaluate(contrastFailures)) failures.push(`${where} (Now tile hovered): contrast ${f}`);
     await page.mouse.move(2, 2);
     await sleep(500);
@@ -293,13 +294,13 @@ async function skyChecks(base, failures) {
       const canvas = page.locator('[data-sky] canvas');
       await canvas.screenshot({ path: `${OUT}sky-${name}-${theme}.png` });
       const state = skyState(CITIES.nh, new Date(iso)), box = await canvas.boundingBox();
-      for (const [body, r] of [['sun', SUN_R], ['moon', MOON_R]]) {
-        if (state[body].elev <= (body === 'sun' ? -0.83 : 0.125)) continue;
-        const [x, y] = project(state[body], r);
+      for (const body of ['sun', 'moon']) {
+        if (!isUp(state, body)) continue;
+        const [x, y] = bodyXY(state, body);
         await page.mouse.move(box.x + x * SCALE, box.y + y * SCALE);
         await sleep(500);
         const caption = (await page.locator('.sky-caption').textContent()).trim();
-        const want = body === 'sun' ? /^\d+:\d\d [ap]m\. Sun \d+° up/ : /^\d+:\d\d [ap]m\. Moon \d+° up, (waxing|waning), \d+% lit\.$/;
+        const want = body === 'sun' ? /^\d+:\d\d [ap]m\. Sun \d+° up/ : /^\d+:\d\d [ap]m\. Moon up, (waxing|waning), \d+% lit, sets \d+:\d\d [ap]m\.$/;
         if (!want.test(caption)) failures.push(`sky ${name} ${theme}: hovering the ${body} gives "${caption}"`);
         await page.locator('.tile.now').screenshot({ path: `${OUT}sky-${name}-${theme}-hover-${body}.png` });
       }

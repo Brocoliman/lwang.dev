@@ -1,4 +1,4 @@
-// The Now tile's sky: procedural hills, the sun and the moon at their real positions
+// The Now tile's sky: procedural hills, the sun at its real position, and the moon opposite it
 // (ported from docs/motion-prototype.html). Pure functions; Sky.astro draws the result on a canvas.
 import { dither, paint } from './dither-core.js';
 
@@ -9,8 +9,7 @@ export const CITIES = {
 export const W = 105, H = 75, SCALE = 2;
 const RAD = Math.PI / 180;
 const SUN_HORIZON = -0.83; // the sun's upper edge at the horizon, with refraction
-const MOON_HORIZON = 0.125; // the moon's, with refraction and parallax
-const DRAWN_ABOVE = -2; // a body this close below the horizon still draws, behind the hills
+const DRAWN_ABOVE = -2; // the sun this close below the horizon still draws, behind the hills
 
 const days = (date) => date.getTime() / 86400000 + 2440587.5 - 2451545.0;
 
@@ -32,7 +31,8 @@ function sunLongitude(date) {
 
 export const sunPos = (date, lat, lon) => eclipticToHorizon(sunLongitude(date), 0, date, lat, lon);
 
-/** Low-precision lunar position, good to about a degree, plus its elongation from the sun (0 new, 180 full; under 180 waxing). */
+/** Low-precision lunar position, good to about a degree, plus its elongation from the sun (0 new, 180 full; under 180 waxing).
+ *  Only the elongation is used: it sets the moon's phase. */
 export function moonPos(date, lat, lon) {
   const d = days(date), L = 218.316 + 13.176396 * d, M = 134.963 + 13.064993 * d, F = 93.272 + 13.22935 * d;
   const D = 297.85 + 12.190749 * d, Ms = 357.529 + 0.98560028 * d;
@@ -43,51 +43,58 @@ export function moonPos(date, lat, lon) {
   return { ...eclipticToHorizon(lam, beta, date, lat, lon), elong };
 }
 
-const BODIES = { sun: { pos: sunPos, horizon: SUN_HORIZON }, moon: { pos: moonPos, horizon: MOON_HORIZON } };
+const sunUp = (date, city) => sunPos(date, city.lat, city.lon).elev > SUN_HORIZON;
 
-/** The next time `body` rises or sets after `from`, scanning minute by minute for up to 36 hours. */
-export function nextCrossing(body, city, from) {
-  const { pos, horizon } = BODIES[body];
-  const up = pos(from, city.lat, city.lon).elev > horizon;
+/** The next sunrise or sunset after `from` (dir 1), or the last one before it (dir −1), to the minute, within 36 hours. */
+export function sunCrossing(city, from, dir = 1) {
+  const up = sunUp(from, city);
   for (let m = 1; m <= 36 * 60; m++) {
-    const t = new Date(from.getTime() + m * 60000);
-    if ((pos(t, city.lat, city.lon).elev > horizon) !== up) return t;
+    const t = new Date(from.getTime() + dir * m * 60000);
+    if (sunUp(t, city) !== up) return dir > 0 ? t : new Date(t.getTime() + 60000);
   }
   return null;
 }
 
-export const isUp = (body, p) => p.elev > BODIES[body].horizon;
+/**
+ * The moon, opposite the sun: it rises as the sun sets, crosses the sky through the night and sets as the
+ * sun rises. Its place is the fraction of the night gone by (f, 0–1); only its phase is real.
+ */
+export function moonOpposite(city, now = new Date()) {
+  const { elong } = moonPos(now, city.lat, city.lon);
+  if (sunUp(now, city)) return { up: false, f: 0, elong, rises: sunCrossing(city, now) };
+  const set = sunCrossing(city, now, -1), rise = sunCrossing(city, now);
+  const f = set && rise ? (now - set) / (rise - set) : 0.5;
+  return { up: true, f, elong, sets: rise };
+}
+
 export const illumination = (elong) => (1 - Math.cos(elong * RAD)) / 2;
 
 /** Where both bodies are now, for one city. */
 export function skyState(city, now = new Date()) {
-  return { sun: sunPos(now, city.lat, city.lon), moon: moonPos(now, city.lat, city.lon) };
+  return { sun: sunPos(now, city.lat, city.lon), moon: moonOpposite(city, now) };
 }
 
+export const isUp = (state, body) => (body === 'sun' ? state.sun.elev > SUN_HORIZON : state.moon.up);
+
 /**
- * The caption for the lit body, in the city's time zone, or for both when neither is up.
- * "2:01 pm. Sun 23° up, sets 4:52 pm."  "Sun down, rises 7:11 am."
- * "5:00 pm. Moon 36° up, waxing, 28% lit."  "Moon down, rises 9:40 pm."
+ * The caption for the lit body, in the city's time zone.
+ * "2:01 pm. Sun 23° up, sets 4:52 pm."  "10:00 pm. Moon up, waxing, 26% lit, sets 7:11 am."
+ * With nothing lit, it is about whichever body is up.
  */
 export function describeSky(city, lit, now = new Date()) {
   const fmt = (t) => t.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', timeZone: city.tz }).toLowerCase();
-  const { sun, moon } = skyState(city, now);
-  const sunText = () => {
-    const next = nextCrossing('sun', city, now);
-    return isUp('sun', sun)
+  const state = skyState(city, now), { sun, moon } = state;
+  const body = lit ?? (isUp(state, 'sun') ? 'sun' : 'moon');
+  if (body === 'sun') {
+    const next = sunCrossing(city, now);
+    return isUp(state, 'sun')
       ? `${fmt(now)}. Sun ${Math.round(sun.elev)}° up${next ? `, sets ${fmt(next)}` : ''}.`
       : `Sun down${next ? `, rises ${fmt(next)}` : ''}.`;
-  };
-  const moonText = () => {
-    const next = nextCrossing('moon', city, now);
-    const phase = moon.elong < 180 ? 'waxing' : 'waning', pct = Math.round(illumination(moon.elong) * 100);
-    return isUp('moon', moon)
-      ? `${fmt(now)}. Moon ${Math.round(moon.elev)}° up, ${phase}, ${pct}% lit.`
-      : `Moon down${next ? `, rises ${fmt(next)}` : ''}.`;
-  };
-  if (lit === 'sun') return sunText();
-  if (lit === 'moon') return moonText();
-  return `${sunText()} ${moonText()}`;
+  }
+  const phase = moon.elong < 180 ? 'waxing' : 'waning', pct = Math.round(illumination(moon.elong) * 100);
+  return moon.up
+    ? `${fmt(now)}. Moon up, ${phase}, ${pct}% lit${moon.sets ? `, sets ${fmt(moon.sets)}` : ''}.`
+    : `Moon down${moon.rises ? `, rises ${fmt(moon.rises)}` : ''}.`;
 }
 
 // Fixed hills: a few octaves of sines per ridge, from a seeded generator, so they never change.
@@ -118,7 +125,11 @@ export function project({ az, elev }, r) {
   const y = hz - (elev / 40) * (hz - H * 0.12);
   return [Math.min(W - r - 1, Math.max(r + 1, x)), Math.max(y, H * 0.1)];
 }
-export const drawn = (p) => p.elev > DRAWN_ABOVE;
+/** The moon's place on its arc: left to right across the frame, highest at midnight. */
+const moonXY = (m) => { const hz = H * 0.56; return [W * (0.12 + 0.76 * m.f), hz - Math.sin(Math.PI * m.f) * (hz - H * 0.16)]; };
+
+/** Where a body is drawn, in sky pixels. */
+export const bodyXY = (state, body) => (body === 'sun' ? project(state.sun, SUN_R) : moonXY(state.moon));
 
 const hash = (x, y) => { const h = Math.sin(x * 12.9898 + y * 78.233) * 43758.5453; return h - Math.floor(h); };
 
@@ -129,9 +140,9 @@ const hash = (x, y) => { const h = Math.sin(x * 12.9898 + y * 78.233) * 43758.54
  */
 export function renderSky(state, lit, glow, theme) {
   const { sun, moon } = state, day = Math.min(1, Math.max(0, (sun.elev + 8) / 14));
-  const [sx, sy] = project(sun, SUN_R), [mx, my] = project(moon, MOON_R);
+  const [sx, sy] = bodyXY(state, 'sun'), [mx, my] = bodyXY(state, 'moon');
   const n = W * H, gray = new Float32Array(n), tint = new Uint8Array(n), opaque = new Uint8Array(n).fill(1);
-  const sunShown = drawn(sun), moonShown = drawn(moon);
+  const sunShown = sun.elev > DRAWN_ABOVE, moonShown = moon.up;
   const cosE = Math.cos(moon.elong * RAD), waxing = moon.elong < 180;
   for (let y = 0; y < H; y++)
     for (let x = 0; x < W; x++) {
@@ -175,8 +186,7 @@ export function renderSky(state, lit, glow, theme) {
 /** Which drawn body is nearer a point on the frame (in sky pixels); null if neither is up. */
 export function nearestBody(state, px, py) {
   const up = [];
-  if (isUp('sun', state.sun)) up.push(['sun', project(state.sun, SUN_R)]);
-  if (isUp('moon', state.moon)) up.push(['moon', project(state.moon, MOON_R)]);
+  for (const body of ['sun', 'moon']) if (isUp(state, body)) up.push([body, bodyXY(state, body)]);
   if (!up.length) return null;
   if (px == null) return up[0][0];
   return up.map(([k, [x, y]]) => [k, (x - px) ** 2 + (y - py) ** 2]).sort((a, b) => a[1] - b[1])[0][0];
