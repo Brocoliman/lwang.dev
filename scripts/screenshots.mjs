@@ -17,7 +17,9 @@ const ONE_SCREEN = ['1440x900', '1280x720'];
 
 async function startPreview() {
   const port = 4329;
-  const proc = spawn('npx', ['astro', 'preview', '--port', String(port)], { stdio: ['ignore', 'pipe', 'inherit'] });
+  // Run Astro's own binary (not via npx) so stopping this process stops the server.
+  const proc = spawn(process.execPath, ['node_modules/astro/bin/astro.mjs', 'preview', '--port', String(port), '--ignore-lock'],
+    { stdio: ['ignore', 'pipe', 'inherit'] });
   await new Promise((resolve, reject) => {
     proc.stdout.on('data', (d) => d.toString().includes(`${port}`) && resolve());
     proc.on('exit', (code) => reject(new Error(`astro preview exited (${code}). Run a build first.`)));
@@ -91,6 +93,28 @@ function ditherFailures(theme) {
   return fails;
 }
 
+// Runs in the page. Clipped lists (row-2 tiles, the composer line) must show each item whole or not at all,
+// and every shown project thumbnail must be 88×88.
+function clipFailures() {
+  const fails = [];
+  for (const list of document.querySelectorAll('.fit, .names')) {
+    const box = list.getBoundingClientRect();
+    for (const item of list.children) {
+      const r = item.getBoundingClientRect();
+      const inside = r.left >= box.left - 0.5 && r.right <= box.right + 0.5 && r.top >= box.top - 0.5 && r.bottom <= box.bottom + 0.5;
+      const outside = r.left >= box.right || r.top >= box.bottom || r.right <= box.left || r.bottom <= box.top;
+      if (!inside && !outside) fails.push(`"${item.textContent.trim().slice(0, 30)}" is partly clipped`);
+      if (list.classList.contains('fit') && outside !== item.inert) fails.push(`"${item.textContent.trim().slice(0, 30)}" inert=${item.inert} but ${outside ? 'hidden' : 'shown'}`);
+    }
+  }
+  for (const img of document.querySelectorAll('.project img.dither')) {
+    if (getComputedStyle(img).display === 'none') continue;
+    const r = img.getBoundingClientRect();
+    if (r.width !== 88 || r.height !== 88) fails.push(`${img.getAttribute('src')}: thumbnail is ${r.width}×${r.height}, not 88×88`);
+  }
+  return fails;
+}
+
 const preview = process.env.BASE ? null : await startPreview();
 const base = process.env.BASE ?? preview.base;
 const browser = await chromium.launch();
@@ -138,6 +162,7 @@ try {
         if (m.scrollWidth > m.innerWidth) failures.push(`${where}: scrolls sideways (${m.scrollWidth} > ${m.innerWidth})`);
         for (const f of await page.evaluate(contrastFailures)) failures.push(`${where}: contrast ${f}`);
         for (const f of await page.evaluate(ditherFailures, theme)) failures.push(`${where}: dither ${f}`);
+        for (const f of await page.evaluate(clipFailures)) failures.push(`${where}: ${f}`);
       }
       await page.close();
     }

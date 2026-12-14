@@ -9,10 +9,10 @@ import { music } from '../music';
 const byRead = (a: any, b: any) => b.data.read.valueOf() - a.data.read.valueOf();
 const projects = (await getCollection('projects', (p) => p.data.section === 'main'))
   .sort((a, b) => a.data.order - b.data.order).slice(0, 3);
-const papers = (await getCollection('papers', visible)).sort(byRead).slice(0, 2);
-const reads = (await getCollection('reads', visible)).sort(byRead).slice(0, 2);
+const papers = (await getCollection('papers', visible)).sort(byRead).slice(0, 3);
+const reads = (await getCollection('reads', visible)).sort(byRead).slice(0, 3);
 const posts = (await getCollection('posts', visible))
-  .sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf()).slice(0, 2);
+  .sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf()).slice(0, 3);
 ---
 <Base>
   <div class="home">
@@ -23,11 +23,6 @@ const posts = (await getCollection('posts', visible))
         <h2 id="t-now">Now</h2>
         <Dither name="now-hills" eager />
         <ul class="now-list">{site.now.map((line) => <li>{line}</li>)}</ul>
-        <nav aria-label="Elsewhere" class="elsewhere">
-          {site.links.map((l) => <a href={l.url}>{l.label}</a>)}
-          <a href={`mailto:${site.email}`}>Email</a>
-          <a href={site.oldPortfolio}>High school portfolio</a>
-        </nav>
       </section>
 
       <section class="tile projects" aria-labelledby="t-projects">
@@ -45,40 +40,71 @@ const posts = (await getCollection('posts', visible))
         </ul>
       </section>
 
+      <section class="tile elsewhere" aria-labelledby="t-elsewhere">
+        <h2 id="t-elsewhere">Elsewhere</h2>
+        <ul class="items">
+          {site.links.map((l) => <li><a href={l.url}>{l.label}</a></li>)}
+          <li><a href={`mailto:${site.email}`}>Email</a></li>
+          <li><a href={site.oldPortfolio}>High school portfolio</a></li>
+        </ul>
+      </section>
+
       <section class="tile papers" aria-labelledby="t-papers">
         <h2 id="t-papers"><a href="/papers/">Paper notes</a></h2>
         {papers.length ? (
-          <ul class="items">{papers.map((r) => <li><a href={`/papers/#${r.id}`}>{r.data.title}</a><span>{r.data.author}</span></li>)}</ul>
+          <ul class="items fit">{papers.map((r) => <li><a href={`/papers/#${r.id}`}>{r.data.title}</a><span>{r.data.author}</span></li>)}</ul>
         ) : <p class="empty">Notes on papers I've read.</p>}
       </section>
 
       <section class="tile posts" aria-labelledby="t-posts">
         <h2 id="t-posts"><a href="/posts/">Posts</a></h2>
         {posts.length ? (
-          <ul class="items">{posts.map((p) => <li><a href={`/posts/${p.id}/`}>{p.data.title}</a><span>{fmtDate(p.data.date)}</span></li>)}</ul>
+          <ul class="items fit">{posts.map((p) => <li><a href={`/posts/${p.id}/`}>{p.data.title}</a><span>{fmtDate(p.data.date)}</span></li>)}</ul>
         ) : <p class="empty">No posts yet.</p>}
       </section>
 
       <section class="tile reads" aria-labelledby="t-reads">
         <h2 id="t-reads"><a href="/reads/">Reads</a></h2>
         {reads.length ? (
-          <ul class="items">{reads.map((r) => <li><a href={`/reads/#${r.id}`}>{r.data.title}</a><span>{r.data.author}</span></li>)}</ul>
+          <ul class="items fit">{reads.map((r) => <li><a href={`/reads/#${r.id}`}>{r.data.title}</a><span>{r.data.author}</span></li>)}</ul>
         ) : <p class="empty">Essays and talks, with my take.</p>}
       </section>
 
       <section class="tile music" aria-labelledby="t-music">
-        <div class="music-text">
-          <h2 id="t-music"><a href="/music/">Music</a></h2>
-          <ul class="items">
+        <h2 id="t-music"><a href="/music/">Music</a></h2>
+        <div class="music-body">
+          <Dither name="music-wave" eager />
+          <ul class="items music-items">
             {music.compositions.map((c) => <li><a href="/music/#compositions">{c.title}</a><span>Composition</span></li>)}
-            <li><span>Listening to {music.composers.slice(0, 4).join(', ')}</span></li>
+            <li class="listening">
+              <strong>Listening</strong>
+              <ul class="names">{music.composers.map((name) => <li>{name}</li>)}</ul>
+            </li>
           </ul>
         </div>
-        <Dither name="music-wave" eager />
       </section>
     </main>
   </div>
 </Base>
+
+<!-- Row-2 lists wrap items that don't fit into a clipped second column (CSS below).
+     Mark those items inert so keyboard and screen-reader users don't land on hidden links. -->
+<script is:inline>
+  (() => {
+    const lists = document.querySelectorAll('.fit');
+    const mark = () => {
+      for (const list of lists) {
+        const left = list.getBoundingClientRect().left;
+        for (const item of list.children) {
+          item.inert = false;
+          item.inert = item.getBoundingClientRect().left - left > 1;
+        }
+      }
+    };
+    new ResizeObserver(mark).observe(document.querySelector('.tiles'));
+    document.fonts.ready.then(mark);
+  })();
+</script>
 
 <style>
   .home {
@@ -98,40 +124,64 @@ const posts = (await getCollection('posts', visible))
     min-width: 0;
   }
   .tile h2 { font-size: var(--text-name); }
-
-  .items { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
-  .items li { display: flex; flex-direction: column; min-width: 0; }
-  .items a { font-weight: 700; }
-  .items span { color: var(--muted); font-size: var(--text-small); }
-  .empty { color: var(--muted); margin: 0; }
   .tile-head { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; }
 
-  .now-list { margin: 0; padding: 0; list-style: none; display: grid; gap: 10px; }
+  .items { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+  .items > li { display: flex; flex-direction: column; min-width: 0; }
+  .items a, .items strong { font-weight: 700; }
+  .items span, .names { color: var(--muted); font-size: var(--text-small); }
+  .empty { color: var(--muted); margin: 0; }
+
+  /* Now lines are sentences, so they're set in the prose face. */
+  .now-list {
+    margin: 0; padding: 0; list-style: none; display: grid; gap: 10px;
+    font-family: var(--font-prose); font-size: var(--text-name); line-height: 1.5;
+  }
   .now :global(.dither) { margin: 2px 0; }
 
   /* Phones and tablets: thumbnail to the left of its text. */
   .items .project { flex-direction: row; gap: 14px; align-items: flex-start; }
   .project div { display: flex; flex-direction: column; min-width: 0; }
 
-  .music { flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; }
-  .music-text { display: flex; flex-direction: column; gap: 12px; }
+  .music-body { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 32px; }
+  .music-items { flex: 1 1 16rem; min-width: 0; }
 
-  .elsewhere { margin-top: auto; padding-top: 6px; display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; font-size: var(--text-small); }
+  /* As many whole composer names as fit on one line; the rest wrap out of sight. */
+  .names {
+    list-style: none; margin: 0; padding: 0;
+    display: flex; flex-wrap: wrap; overflow: hidden;
+    height: 1.5em; line-height: 1.5;
+  }
+  .names li + li::before { content: ',\00a0'; }
 
   @media (min-width: 900px) {
+    .home { height: max(100svh, 640px); grid-template-rows: auto minmax(0, 1fr); }
     .tiles {
-      grid-template-columns: 260px minmax(0, 1fr) minmax(0, 1fr) 300px;
-      grid-template-rows: minmax(0, 1fr) minmax(0, 1fr) auto;
+      grid-template-columns: 260px repeat(3, minmax(0, 1fr));
+      grid-template-rows: auto minmax(0, 1fr) auto;
     }
     .now { grid-column: 1; grid-row: 1 / -1; }
     .projects { grid-column: 2 / 4; grid-row: 1; }
-    .papers { grid-column: 2 / 4; grid-row: 2; }
-    .posts { grid-column: 4; grid-row: 1; }
+    .elsewhere { grid-column: 4; grid-row: 1; }
+    .papers { grid-column: 2; grid-row: 2; }
+    .posts { grid-column: 3; grid-row: 2; }
     .reads { grid-column: 4; grid-row: 2; }
-    .music { grid-column: 2 / -1; grid-row: 3; flex-wrap: nowrap; }
-    .music .items { grid-auto-flow: column; justify-content: start; align-items: end; column-gap: 32px; }
+    .music { grid-column: 2 / -1; grid-row: 3; }
 
     .projects .items { grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 18px; }
     .items .project { flex-direction: column; gap: 10px; }
+
+    /* Row 2 gets the leftover height. Items that don't fit wrap into a second
+       column past the tile's edge, which overflow hides, so an item shows whole or not at all. */
+    .fit {
+      display: flex; flex-direction: column; flex-wrap: wrap; align-content: flex-start;
+      flex: 1 1 0; min-height: 0; overflow: hidden; column-gap: 36px;
+    }
+    .fit > li { width: 100%; }
+
+    .music-body { flex-wrap: nowrap; }
+    .music-items { display: flex; gap: 32px; }
+    .music-items > li { flex: none; }
+    .music-items > .listening { flex: 1 1 0; }
   }
 </style>

@@ -19,7 +19,7 @@ const here = Astro.url.pathname.replace(/\/?$/, '/');
     {sections.map((s) => (
       <a href={s.href} aria-current={here.startsWith(s.href) ? 'page' : undefined}>{s.label}</a>
     ))}
-    <button class="theme-toggle" type="button" hidden>Light</button>
+    <button class="theme-toggle" type="button" aria-label="Switch to light theme" hidden>Light</button>
   </nav>
 </header>
 

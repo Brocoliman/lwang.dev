@@ -33,21 +33,30 @@ Type (keep the existing --measure 40rem and --pad):
 - --font-prose: "Atkinson Hyperlegible Next", system-ui, sans-serif
 - --text-small: 0.8125rem (13px): dates, meta, captions
 - --text-ui: 0.875rem (14px): body of the interface, tile items, nav
-- --text-name: 0.9375rem (15px): site name, prose h2
+- --text-name: 0.9375rem (15px): site name, prose h2, and the Now tile's lines (set in --font-prose, line-height 1.5, because they are sentences; the "Now" heading stays Mono)
 - --text-prose: 1.0625rem (17px), line-height 1.65: post bodies and project summaries
 - --text-title: 1.5rem (24px), line-height 1.25: page titles
 
-Bold (700) marks item titles and headings. Everything else is 400. No uppercase labels, no letter-spacing tricks.
+Bold (700) marks item titles and headings. Everything else is 400. No uppercase labels, and no letter-spacing declarations anywhere.
 
 ## Layout
 - Homepage: one screen on desktop (checked at 1280×720 and 1440×900).
-  - Four columns: 260px, 1fr, 1fr, 300px. Three rows: 1fr, 1fr, auto.
-  - Tiles are --panel blocks separated by a 10px gap of --bg. There are no borders or hairlines anywhere.
-  - Now takes column 1 across all rows. Projects and Papers take columns 2–3 in rows 1 and 2. Posts and Reads take column 4 in rows 1 and 2. Music takes columns 2–4 in row 3.
-  - Tile padding is 18px. Each tile has a bold heading that links to its page, then 2–3 items: a bold title plus a muted meta line.
-  - Projects shows its items in 3 columns, each with a dithered thumbnail above the text.
-  - Below 900px wide, tiles stack in the order Now, Projects, Papers, Posts, Reads, Music, and project thumbnails sit to the left of their text.
+  - Four columns: 260px, then three equal 1fr columns. Three rows: auto, minmax(0, 1fr), auto.
+  - Tiles are --panel blocks separated by a 10px gap of --bg. There are no borders or hairlines, except the theme toggle's frame.
+  - Now takes column 1 across all rows.
+  - Row 1: Projects across columns 2–3, Elsewhere in column 4.
+  - Row 2: Paper notes, Posts and Reads, one column each. The Paper notes heading links to /papers/.
+  - Row 3: Music across columns 2–4.
+  - Tile padding is 18px. Each tile has a bold heading that links to its page (Now and Elsewhere have no page, so their headings are plain), then its items: a bold title plus a muted meta line.
+  - Row-2 tiles list up to 3 items, newest first. Row 2 takes whatever height is left, and an item that doesn't fit is dropped whole. Never show part of an item.
+  - Projects shows its items in 3 columns, each with a dithered thumbnail above the text. Every project thumbnail is 88×88.
+  - Elsewhere is a vertical list of the outside links: GitHub, X, LinkedIn, Email, High school portfolio. They appear nowhere else on the homepage.
+  - Music: the heading, then the music-wave image directly below it, then the items to the right of the image, starting right after it. Nothing is pushed to the far right. Items are the compositions and a "Listening" item whose muted line lists composers from src/music.ts, as many whole names as fit on one line.
+  - Below 900px wide, tiles stack in the order Now, Projects, Elsewhere, Paper notes, Posts, Reads, Music, and project thumbnails sit to the left of their text.
 - Header, on every page: site name (bold), a one-line description (muted), then nav links and the theme toggle, right-aligned. It wraps on phones.
+  - The theme toggle is a small framed button, set 24px further from the nav than the nav links are from each other. It has a 1px solid --muted border, square corners, 2px 10px padding, --text-small, and --muted text.
+  - Its label names the theme it switches to ("Light" or "Dark"), with aria-label "Switch to light theme" or "Switch to dark theme".
+  - On hover and focus it previews that theme: from dark it fills #e8e8e5 with #181818 text; from light it fills #171717 with #d6d6d2 text. The focus ring still applies.
 - Inner pages: one column of 40rem.
   - On post pages at 1100px and wider, a 260px left column holds an "All posts" link and links to the post's h2 sections. Below that width, it disappears.
   - Page titles use --text-title in the Mono face. Prose uses --font-prose at --text-prose, and its h2s use the Mono face at --text-name, bold.

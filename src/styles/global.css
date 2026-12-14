@@ -12,6 +12,9 @@
   --ink: #d6d6d2;
   --muted: #8f8f8a;
   --accent: #f0b44c;
+  /* The other theme's background and text, for the toggle's hover preview. */
+  --flip-bg: #e8e8e5;
+  --flip-ink: #181818;
 
   --font-ui: 'Atkinson Hyperlegible Mono', ui-monospace, monospace;
   --font-prose: 'Atkinson Hyperlegible Next', system-ui, sans-serif;
@@ -31,6 +34,8 @@
   --ink: #181818;
   --muted: #5e5e5a;
   --accent: #8a5a00;
+  --flip-bg: #171717;
+  --flip-ink: #d6d6d2;
   color-scheme: light;
 }
 
@@ -90,14 +95,12 @@ img { max-width: 100%; height: auto; display: block; }
   text-underline-offset: 3px;
 }
 .theme-toggle {
-  font: inherit; color: var(--ink); background: none; border: 0; padding: 0; cursor: pointer;
+  margin-left: 24px; padding: 2px 10px; border: 1px solid var(--muted); border-radius: 0;
+  font: inherit; font-size: var(--text-small); line-height: 1.5;
+  color: var(--muted); background: none; cursor: pointer;
 }
-.theme-toggle:hover {
-  text-decoration: underline;
-  text-decoration-color: var(--accent);
-  text-decoration-thickness: 2px;
-  text-underline-offset: 3px;
-}
+/* Previews the theme it switches to. */
+.theme-toggle:hover, .theme-toggle:focus-visible { background: var(--flip-bg); color: var(--flip-ink); }
 
 /* Inner pages: a full-width header over one readable column */
 .page-top { padding: 20px var(--pad) 0; }
