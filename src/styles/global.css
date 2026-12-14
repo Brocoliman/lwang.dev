@@ -1,111 +1,149 @@
+@import '@fontsource/atkinson-hyperlegible-mono/400.css';
+@import '@fontsource/atkinson-hyperlegible-mono/700.css';
 @import '@fontsource/atkinson-hyperlegible-next/400.css';
 @import '@fontsource/atkinson-hyperlegible-next/400-italic.css';
 @import '@fontsource/atkinson-hyperlegible-next/700.css';
 
-/* Cool paper and ink. Accent cobalt + amber: a pair that stays distinct for red-green color vision deficiency. */
+/* Tokens from DESIGN.md. Dark is the default; the toggle sets data-theme on <html>.
+   If --ink changes, change INK in scripts/dither.mjs too. */
 :root {
-  --paper: #edf0f3;
-  --sheet: #f7f8fa;
-  --ink: #18222d;
-  --muted: #56636f;
-  --rule: #b9c3cc;
-  --cobalt: #1f4fbf;
-  --cobalt-ink: #f3f6fd;
-  --amber: #b36b00;
-  --focus: #b36b00;
+  --bg: #171717;
+  --panel: #202020;
+  --ink: #d6d6d2;
+  --muted: #8f8f8a;
+  --accent: #f0b44c;
 
-  --font: 'Atkinson Hyperlegible Next', system-ui, sans-serif;
-  --step--1: 0.875rem;
-  --step-0: 1.0625rem;
-  --step-1: 1.3125rem;
-  --step-2: 1.75rem;
-  --step-3: clamp(2.25rem, 4.2vw, 3.5rem);
+  --font-ui: 'Atkinson Hyperlegible Mono', ui-monospace, monospace;
+  --font-prose: 'Atkinson Hyperlegible Next', system-ui, sans-serif;
+  --text-small: 0.8125rem;
+  --text-ui: 0.875rem;
+  --text-name: 0.9375rem;
+  --text-prose: 1.0625rem;
+  --text-title: 1.5rem;
   --measure: 40rem;
   --pad: clamp(1rem, 2.4vw, 1.75rem);
+  color-scheme: dark;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --paper: #121921;
-    --sheet: #18212b;
-    --ink: #e2e8ee;
-    --muted: #97a4b1;
-    --rule: #33404d;
-    --cobalt: #3c6ad8;
-    --cobalt-ink: #f3f6fd;
-    --amber: #e5a54a;
-    --focus: #e5a54a;
-  }
+:root[data-theme='light'] {
+  --bg: #e8e8e5;
+  --panel: #f4f4f2;
+  --ink: #181818;
+  --muted: #5e5e5a;
+  --accent: #8a5a00;
+  color-scheme: light;
 }
 
 *, *::before, *::after { box-sizing: border-box; }
 
 html {
-  background: var(--paper);
+  background: var(--bg);
   color: var(--ink);
-  font-family: var(--font);
+  font-family: var(--font-ui);
   font-size: 100%;
   -webkit-text-size-adjust: 100%;
 }
 
 body {
   margin: 0;
-  font-size: var(--step-0);
-  line-height: 1.55;
+  background: var(--bg);
+  font-size: var(--text-ui);
+  line-height: 1.5;
 }
 
-a { color: inherit; text-decoration-thickness: 1px; text-underline-offset: 0.18em; }
-a:hover { color: var(--cobalt); }
-:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+a { color: var(--ink); text-decoration: none; }
+a:hover {
+  text-decoration: underline;
+  text-decoration-color: var(--accent);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+}
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
-h1, h2, h3 { line-height: 1.15; margin: 0; font-weight: 700; }
+h1, h2, h3 { line-height: 1.25; margin: 0; font-weight: 700; font-size: inherit; }
 p { margin: 0 0 0.9em; }
 img { max-width: 100%; height: auto; display: block; }
+
+/* Dithers keep their exact pixel size (see Dither.astro). */
+.dither { max-width: none; image-rendering: pixelated; flex: none; }
+.dither-light { display: none; }
+:root[data-theme='light'] .dither-dark { display: none; }
+:root[data-theme='light'] .dither-light { display: block; }
 
 .visually-hidden {
   position: absolute; width: 1px; height: 1px; overflow: hidden;
   clip: rect(0 0 0 0); white-space: nowrap;
 }
 
-/* Inner pages: one readable column */
-.page {
-  max-width: var(--measure);
-  margin: 0 auto;
-  padding: var(--pad) var(--pad) 4rem;
-}
-
-.page-head {
+/* Header, on every page */
+.site-head {
   display: flex; justify-content: space-between; align-items: baseline;
-  gap: 1rem; padding-bottom: 2.5rem;
+  flex-wrap: wrap; gap: 0.25rem 1.5rem;
 }
-.page-head .home { font-weight: 700; text-decoration: none; }
-.page-head nav { display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; font-size: var(--step--1); color: var(--muted); }
-.page-head nav a { text-decoration: none; }
-.page-head nav a[aria-current='page'] { color: var(--ink); text-decoration: underline; }
+.site-head .id { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 1rem; min-width: 0; }
+.site-head .name { font-weight: 700; font-size: var(--text-name); }
+.site-head .desc { color: var(--muted); margin: 0; }
+.site-head nav { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.25rem 1rem; }
+.site-head nav a[aria-current='page'] {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+}
+.theme-toggle {
+  font: inherit; color: var(--ink); background: none; border: 0; padding: 0; cursor: pointer;
+}
+.theme-toggle:hover {
+  text-decoration: underline;
+  text-decoration-color: var(--accent);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+}
 
-.page h1 { font-size: var(--step-2); margin-bottom: 0.4rem; }
+/* Inner pages: a full-width header over one readable column */
+.page-top { padding: 20px var(--pad) 0; }
+.page {
+  max-width: calc(var(--measure) + 2 * var(--pad));
+  margin: 0 auto;
+  padding: 3.5rem var(--pad) 4rem;
+}
+
+.page h1 { font-size: var(--text-title); line-height: 1.25; margin-bottom: 0.4rem; }
 .lede { color: var(--muted); margin-bottom: 2.5rem; }
-.page h2 { font-size: var(--step-1); margin: 2.75rem 0 1rem; }
+.page main > h2 { font-size: var(--text-name); margin: 3rem 0 1.25rem; }
 
-.entries { list-style: none; padding: 0; margin: 0; }
-.entry { padding: 1.25rem 0; border-top: 1px solid var(--rule); }
-.entry:last-child { border-bottom: 1px solid var(--rule); }
-.entry h3 { font-size: var(--step-0); }
-.entry .meta { color: var(--muted); font-size: var(--step--1); margin: 0.15rem 0 0.6rem; }
+.entries { list-style: none; padding: 0; margin: 0; display: grid; gap: 2rem; }
+.entry h3 { font-size: var(--text-ui); }
+.entry .meta { color: var(--muted); font-size: var(--text-small); margin: 0.15rem 0 0.6rem; }
+.entry .body {
+  font-family: var(--font-prose); font-size: var(--text-prose); line-height: 1.65;
+}
+.entry h3 + .body { margin-top: 0.4rem; }
 .entry .body > :last-child { margin-bottom: 0; }
-.entry .links { display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; font-size: var(--step--1); margin-top: 0.6rem; }
+.entry .links { display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; margin: 0.6rem 0 0; }
 
 .draft-tag {
-  font-size: 0.75rem; font-weight: 700; color: var(--amber);
-  border: 1px solid currentColor; padding: 0 0.35em; margin-left: 0.5em; vertical-align: 0.15em;
+  font-size: var(--text-small); font-weight: 400; color: var(--muted);
+  outline: 1px dashed var(--muted); outline-offset: -1px;
+  padding: 0 0.4em; margin-left: 0.6em;
 }
-.placeholder { color: var(--amber); font-style: italic; }
+.placeholder { color: var(--muted); font-style: italic; }
 
-.prose { max-width: var(--measure); }
-.prose h2 { font-size: var(--step-1); margin: 2rem 0 0.75rem; }
-.prose blockquote { margin: 1.25rem 0; padding-left: 1rem; border-left: 3px solid var(--cobalt); color: var(--muted); }
+.prose {
+  font-family: var(--font-prose); font-size: var(--text-prose); line-height: 1.65;
+  max-width: var(--measure);
+}
+.prose h2 { font-family: var(--font-ui); font-size: var(--text-name); margin: 2.25rem 0 0.75rem; }
+.prose blockquote { margin: 1.25rem 0; padding-left: 1rem; color: var(--muted); font-style: italic; }
+.prose code { font-family: var(--font-ui); font-size: 0.9em; }
+.prose pre {
+  background: var(--panel); font-size: var(--text-small); padding: 1rem; overflow-x: auto;
+}
+.prose pre code { font-size: inherit; }
 
-.site-foot { margin-top: 4rem; color: var(--muted); font-size: var(--step--1); }
+.site-foot {
+  margin-top: 4rem; color: var(--muted); font-size: var(--text-small);
+  display: flex; flex-wrap: wrap; gap: 0.25rem 1rem;
+}
 
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; animation: none !important; }

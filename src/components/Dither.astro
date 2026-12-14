@@ -1,0 +1,19 @@
+---
+// One dither from dither.config.json, in both theme variants. CSS in global.css shows the one for the current theme.
+// Renders nothing if the name has no generated image, so callers can pass an optional name.
+import sizes from '../assets/dithered.json';
+
+interface Props { name?: string; alt?: string; class?: string; eager?: boolean }
+const { name, alt = '', class: cls, eager = false } = Astro.props;
+const size = name ? (sizes as Record<string, { width: number; height: number }>)[name] : undefined;
+if (name && !size) console.warn(`Dither: no image named "${name}" in dither.config.json`);
+const loading = eager ? 'eager' : 'lazy';
+---
+{size && (
+  <>
+    <img class:list={['dither dither-dark', cls]} src={`/images/dithered/${name}-dark.png`} alt={alt}
+      width={size.width} height={size.height} loading={loading} decoding="async" />
+    <img class:list={['dither dither-light', cls]} src={`/images/dithered/${name}-light.png`} alt={alt}
+      width={size.width} height={size.height} loading={loading} decoding="async" />
+  </>
+)}

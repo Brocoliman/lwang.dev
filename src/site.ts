@@ -2,6 +2,8 @@
 export const site = {
   name: 'Lucas Wang',
   fullName: 'Lucas (Zihe) Wang',
+  // The one line under your name in the header. Keep it short enough to share a line with the nav.
+  headline: 'First-year at Yale studying computer science and math.',
   intro: 'First-year at Yale studying computer science and math. I do machine learning research and compose music.',
   now: [
     'Studying reinforcement learning and self-supervised learning.',

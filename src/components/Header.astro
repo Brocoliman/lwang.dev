@@ -1,0 +1,47 @@
+---
+import { site } from '../site';
+
+const sections = [
+  { href: '/projects/', label: 'Projects' },
+  { href: '/papers/', label: 'Papers' },
+  { href: '/reads/', label: 'Reads' },
+  { href: '/posts/', label: 'Posts' },
+  { href: '/music/', label: 'Music' },
+];
+const here = Astro.url.pathname.replace(/\/?$/, '/');
+---
+<header class="site-head">
+  <div class="id">
+    <a class="name" href="/">{site.name}</a>
+    <p class="desc">{site.headline}</p>
+  </div>
+  <nav aria-label="Sections">
+    {sections.map((s) => (
+      <a href={s.href} aria-current={here.startsWith(s.href) ? 'page' : undefined}>{s.label}</a>
+    ))}
+    <button class="theme-toggle" type="button" hidden>Light</button>
+  </nav>
+</header>
+
+<script is:inline>
+  (() => {
+    const root = document.documentElement;
+    const meta = document.querySelector('meta[name="color-scheme"]');
+    for (const button of document.querySelectorAll('.theme-toggle')) {
+      const label = () => {
+        const other = root.dataset.theme === 'light' ? 'dark' : 'light';
+        button.textContent = other === 'light' ? 'Light' : 'Dark';
+        button.setAttribute('aria-label', `Switch to ${other} theme`);
+      };
+      button.hidden = false;
+      label();
+      button.addEventListener('click', () => {
+        const theme = root.dataset.theme === 'light' ? 'dark' : 'light';
+        root.dataset.theme = theme;
+        meta.content = theme;
+        try { localStorage.setItem('theme', theme); } catch {}
+        label();
+      });
+    }
+  })();
+</script>
