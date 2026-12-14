@@ -119,7 +119,9 @@ img { max-width: 100%; height: auto; display: block; }
 }
 .entry h3 + .body { margin-top: 0.4rem; }
 .entry .body > :last-child { margin-bottom: 0; }
-.entry .links { display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; margin: 0.6rem 0 0; }
+.entry .links { list-style: none; padding: 0; margin: 0.75rem 0 0; display: grid; gap: 0.4rem; justify-items: start; }
+.entry .links a { text-decoration: underline; text-decoration-color: var(--muted); text-decoration-thickness: 1px; text-underline-offset: 3px; }
+.entry .links a:hover { text-decoration-color: var(--accent); text-decoration-thickness: 2px; }
 
 .draft-tag {
   font-size: var(--text-small); font-weight: 400; color: var(--muted);

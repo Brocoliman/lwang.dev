@@ -11,5 +11,4 @@ links:
   - { label: "InnoColor, IEEE ICMI 2025", url: "https://www.researchgate.net/publication/395368307_Innocolor_a_Pioneering_Image_Recoloring_Framework_Driven_by_Salient_Attention_Networks" }
   - { label: "InnoColor Edge paper", url: "https://github.com/Brocoliman/InnoColor/blob/main/paper/innocolor-edge.pdf" }
   - { label: Code, url: "https://github.com/Brocoliman/InnoColor" }
-  - { label: Project site, url: "https://innocolor.webflow.io/" }
 ---

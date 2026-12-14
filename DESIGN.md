@@ -65,6 +65,7 @@ Bold (700) marks item titles and headings. Everything else is 400. No uppercase 
 ## Links and focus
 - Links are --ink with no underline. On hover they get an underline: text-decoration-color var(--accent), 2px thick, 3px offset.
 - Exception: links inside prose (post bodies, project write-ups, Reads and Papers takes) keep a 1px --muted underline at rest, so they are not marked by color alone. On hover it becomes the 2px accent underline.
+- Links under an entry (a project's papers, code and site) and entry titles that go to another site (the Earlier projects) also keep that 1px --muted underline at rest. A project's links form a vertical list, one per line, because their labels can contain commas and would run together on one line.
 - :focus-visible gets a 2px solid var(--accent) outline with a 2px offset.
 
 ## Dithering
