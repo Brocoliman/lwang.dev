@@ -38,10 +38,10 @@ const tracks = [workingTo, ...queue]
 
 <style>
   .player { margin-bottom: 1rem; }
-  .player h2 { margin-top: 0; }
+  .player h2 { margin: 0 0 1.25rem; }
   .player-ui { display: grid; gap: 10px; margin-bottom: 1.5rem; }
-  /* At least 200px tall at any width, as YouTube requires. */
-  .video { aspect-ratio: 16 / 9; min-height: 200px; background: var(--panel); }
+  /* Narrower than the column and centered; still at least 200px tall at any width, as YouTube requires. */
+  .video { width: min(100%, 480px); margin-inline: auto; aspect-ratio: 16 / 9; min-height: 200px; background: var(--panel); }
   .video :global(iframe) { width: 100%; height: 100%; border: 0; display: block; }
   .now-playing { margin: 4px 0 0; display: flex; flex-wrap: wrap; gap: 0 12px; align-items: baseline; }
   .now-playing span { color: var(--muted); font-size: var(--text-small); }

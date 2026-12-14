@@ -97,7 +97,7 @@ Bold (700) marks item titles and headings. Everything else is 400. No uppercase 
 - A YouTube player for [workingTo, ...queue], with the site's own controls under the video: the title (bold) and artist (muted); a dotted progress bar you can drag (ink dots up to the playhead, sparser muted dots after it, a 4×16 square playhead, a native range input underneath for keyboard and screen readers); elapsed and total time in muted --text-small, blank until YouTube reports the length; and "Previous", "Play"/"Pause" (bold ink) and "Next" as plain text buttons.
 - Previous restarts the track when it is more than 3 seconds in, otherwise goes back one; Next and the end of a track go forward; both wrap around.
 - Under the controls, the queue as a list (bold title, muted artist). The current track is marked "Now:". Clicking one plays it.
-- YouTube's terms require the video to stay visible and at least 200×200, so it is never hidden, covered or audio-only: it is 16:9 at the column's width with a 200px minimum height. YouTube's own controls are off (controls: 0), and it loads from youtube-nocookie.com.
+- YouTube's terms require the video to stay visible and at least 200×200, so it is never hidden, covered or audio-only: it is 16:9, at most 480px wide and centered in the column (full width on phones), with a 200px minimum height. YouTube's own controls are off (controls: 0), and it loads from youtube-nocookie.com.
 - The position updates on a 250ms timer while playing, never a frame loop.
 - Without JS, or until YouTube's player is ready, only the queue shows, as plain links to the videos.
 - The video itself is in full color, like the composition embeds below it; it is YouTube's content, not one of the site's images.
