@@ -1,0 +1,20 @@
+---
+import Page from '../../layouts/Page.astro';
+import { getCollection } from 'astro:content';
+import { visible, fmtDate } from '../../site';
+
+const posts = (await getCollection('posts', visible)).sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf());
+---
+<Page title="Posts" lede="Longer thoughts, mostly on AI, learning and music.">
+  {posts.length ? (
+    <ul class="entries">
+      {posts.map((p) => (
+        <li class="entry">
+          <h3><a href={`/posts/${p.id}/`}>{p.data.title}</a>{p.data.draft && <span class="draft-tag">Draft</span>}</h3>
+          <p class="meta">{fmtDate(p.data.date)}</p>
+          {p.data.summary && <div class="body"><p>{p.data.summary}</p></div>}
+        </li>
+      ))}
+    </ul>
+  ) : <p class="lede">No posts yet.</p>}
+</Page>

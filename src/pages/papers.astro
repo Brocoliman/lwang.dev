@@ -1,0 +1,11 @@
+---
+import Page from '../layouts/Page.astro';
+import ReadList from '../components/ReadList.astro';
+import { getCollection } from 'astro:content';
+import { visible } from '../site';
+
+const entries = await getCollection('papers', visible);
+---
+<Page title="Papers" lede="Papers I've read closely, with what I took from them.">
+  {entries.length ? <ReadList entries={entries} /> : <p class="lede">None yet.</p>}
+</Page>

@@ -1,0 +1,15 @@
+{
+  "name": "lwang.dev",
+  "version": "1.0.0",
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview"
+  },
+  "dependencies": {
+    "@fontsource/atkinson-hyperlegible-next": "^5.3.1",
+    "astro": "^7.5.1"
+  },
+  "type": "module",
+  "private": true
+}

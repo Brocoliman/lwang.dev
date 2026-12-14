@@ -1,0 +1,43 @@
+---
+import Page from '../layouts/Page.astro';
+import { getCollection, render } from 'astro:content';
+
+const all = (await getCollection('projects')).sort((a, b) => a.data.order - b.data.order);
+const main = all.filter((p) => p.data.section === 'main');
+const earlier = all.filter((p) => p.data.section === 'earlier');
+const rendered = await Promise.all(main.map(async (p) => ({ p, Content: (await render(p)).Content })));
+---
+<Page title="Projects" lede="Research and things I've built.">
+  <ul class="entries">
+    {rendered.map(({ p, Content }) => (
+      <li class="entry" id={p.id}>
+        <h3>{p.data.title}</h3>
+        <p class="meta">{p.data.years}</p>
+        {p.data.image && <img src={p.data.image} alt={p.data.imageAlt ?? ''} class="shot" loading="lazy" />}
+        <div class="body"><p>{p.data.summary}</p><Content /></div>
+        {p.data.links.length > 0 && (
+          <p class="links">{p.data.links.map((l) => <a href={l.url}>{l.label}</a>)}</p>
+        )}
+      </li>
+    ))}
+  </ul>
+
+  {earlier.length > 0 && (
+    <>
+      <h2>Earlier</h2>
+      <ul class="entries">
+        {earlier.map((p) => (
+          <li class="entry" id={p.id}>
+            <h3>{p.data.links[0] ? <a href={p.data.links[0].url}>{p.data.title}</a> : p.data.title}</h3>
+            <p class="meta">{p.data.years}</p>
+            <div class="body"><p>{p.data.summary}</p></div>
+          </li>
+        ))}
+      </ul>
+    </>
+  )}
+</Page>
+
+<style>
+  .shot { margin: 0.25rem 0 0.9rem; border: 1px solid var(--rule); }
+</style>

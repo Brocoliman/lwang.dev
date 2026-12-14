@@ -1,0 +1,65 @@
+---
+import Page from '../layouts/Page.astro';
+import { music } from '../music';
+import { showDrafts } from '../site';
+
+const writing = music.writing.filter((w) => showDrafts || !w.draft);
+---
+<Page title="Music" lede="I compose for orchestra, mostly in a film and game music style.">
+  <h2 id="compositions">Compositions</h2>
+  {music.compositions.map((c) => (
+    <figure class="piece">
+      <div class="video">
+        <iframe
+          src={`https://www.youtube-nocookie.com/embed/${c.youtubeId}`}
+          title={c.title}
+          loading="lazy"
+          allow="encrypted-media; picture-in-picture"
+          allowfullscreen
+        ></iframe>
+      </div>
+      <figcaption><strong>{c.title}</strong>{c.note && <span> {c.note}</span>}</figcaption>
+    </figure>
+  ))}
+
+  {writing.length > 0 && (
+    <>
+      <h2>Writing</h2>
+      <ul class="entries">
+        {writing.map((w) => (
+          <li class="entry">
+            <h3>{w.url ? <a href={w.url}>{w.title}</a> : w.title}{w.draft && <span class="draft-tag">Draft</span>}</h3>
+            <div class="body"><p>{w.note}</p></div>
+          </li>
+        ))}
+      </ul>
+    </>
+  )}
+
+  <h2>Favorites</h2>
+  {music.favorites.length ? (
+    <ol class="favorites">
+      {music.favorites.map((f) => <li>{f.url ? <a href={f.url}>{f.title}</a> : f.title}<span>{f.composer}</span></li>)}
+    </ol>
+  ) : <p class="placeholder">About ten pieces from the all-time playlist go here.</p>}
+
+  <h2>Listening to</h2>
+  <p>{music.composers.join(', ')}.</p>
+
+  <h2>Playlists</h2>
+  <ul class="plain">
+    {music.playlists.map((p) => <li><a href={p.url}>{p.label}</a></li>)}
+  </ul>
+</Page>
+
+<style>
+  .piece { margin: 0; }
+  .video { aspect-ratio: 16 / 9; border: 1px solid var(--rule); background: var(--sheet); }
+  .video iframe { width: 100%; height: 100%; border: 0; display: block; }
+  figcaption { margin-top: 0.6rem; }
+  figcaption span { color: var(--muted); }
+  .favorites { padding-left: 1.4rem; }
+  .favorites li { margin-bottom: 0.35rem; }
+  .favorites span { color: var(--muted); margin-left: 0.5em; }
+  .plain { list-style: none; padding: 0; margin: 0; display: grid; gap: 0.35rem; }
+</style>

@@ -1,0 +1,22 @@
+---
+import { render } from 'astro:content';
+import { fmtMonth } from '../site';
+
+interface Props { entries: any[] }
+const sorted = [...Astro.props.entries].sort((a, b) => b.data.read.valueOf() - a.data.read.valueOf());
+const items = await Promise.all(sorted.map(async (e) => ({ e, Content: (await render(e)).Content, empty: !e.body?.trim() })));
+---
+<ul class="entries">
+  {items.map(({ e, Content, empty }) => (
+    <li class="entry" id={e.id}>
+      <h3>
+        {e.data.url ? <a href={e.data.url}>{e.data.title}</a> : e.data.title}
+        {e.data.draft && <span class="draft-tag">Draft</span>}
+      </h3>
+      <p class="meta">{e.data.author}. Read {fmtMonth(e.data.read)}.</p>
+      <div class="body">
+        {empty ? <p class="placeholder">Take not written yet.</p> : <Content />}
+      </div>
+    </li>
+  ))}
+</ul>

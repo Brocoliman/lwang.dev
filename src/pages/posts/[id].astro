@@ -1,0 +1,20 @@
+---
+import Page from '../../layouts/Page.astro';
+import { getCollection, render } from 'astro:content';
+import { visible, fmtDate } from '../../site';
+
+export async function getStaticPaths() {
+  const posts = await getCollection('posts', visible);
+  return posts.map((post) => ({ params: { id: post.id }, props: { post } }));
+}
+
+const { post } = Astro.props;
+const { Content } = await render(post);
+const { date, written } = post.data;
+---
+<Page title={post.data.title} description={post.data.summary}>
+  <p class="lede">
+    {written ? `Written ${fmtDate(written)}, edited ${fmtDate(date)}.` : fmtDate(date)}
+  </p>
+  <article class="prose"><Content /></article>
+</Page>

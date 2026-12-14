@@ -1,0 +1,112 @@
+@import '@fontsource/atkinson-hyperlegible-next/400.css';
+@import '@fontsource/atkinson-hyperlegible-next/400-italic.css';
+@import '@fontsource/atkinson-hyperlegible-next/700.css';
+
+/* Cool paper and ink. Accent cobalt + amber: a pair that stays distinct for red-green color vision deficiency. */
+:root {
+  --paper: #edf0f3;
+  --sheet: #f7f8fa;
+  --ink: #18222d;
+  --muted: #56636f;
+  --rule: #b9c3cc;
+  --cobalt: #1f4fbf;
+  --cobalt-ink: #f3f6fd;
+  --amber: #b36b00;
+  --focus: #b36b00;
+
+  --font: 'Atkinson Hyperlegible Next', system-ui, sans-serif;
+  --step--1: 0.875rem;
+  --step-0: 1.0625rem;
+  --step-1: 1.3125rem;
+  --step-2: 1.75rem;
+  --step-3: clamp(2.25rem, 4.2vw, 3.5rem);
+  --measure: 40rem;
+  --pad: clamp(1rem, 2.4vw, 1.75rem);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #121921;
+    --sheet: #18212b;
+    --ink: #e2e8ee;
+    --muted: #97a4b1;
+    --rule: #33404d;
+    --cobalt: #3c6ad8;
+    --cobalt-ink: #f3f6fd;
+    --amber: #e5a54a;
+    --focus: #e5a54a;
+  }
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html {
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font);
+  font-size: 100%;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  font-size: var(--step-0);
+  line-height: 1.55;
+}
+
+a { color: inherit; text-decoration-thickness: 1px; text-underline-offset: 0.18em; }
+a:hover { color: var(--cobalt); }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+h1, h2, h3 { line-height: 1.15; margin: 0; font-weight: 700; }
+p { margin: 0 0 0.9em; }
+img { max-width: 100%; height: auto; display: block; }
+
+.visually-hidden {
+  position: absolute; width: 1px; height: 1px; overflow: hidden;
+  clip: rect(0 0 0 0); white-space: nowrap;
+}
+
+/* Inner pages: one readable column */
+.page {
+  max-width: var(--measure);
+  margin: 0 auto;
+  padding: var(--pad) var(--pad) 4rem;
+}
+
+.page-head {
+  display: flex; justify-content: space-between; align-items: baseline;
+  gap: 1rem; padding-bottom: 2.5rem;
+}
+.page-head .home { font-weight: 700; text-decoration: none; }
+.page-head nav { display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; font-size: var(--step--1); color: var(--muted); }
+.page-head nav a { text-decoration: none; }
+.page-head nav a[aria-current='page'] { color: var(--ink); text-decoration: underline; }
+
+.page h1 { font-size: var(--step-2); margin-bottom: 0.4rem; }
+.lede { color: var(--muted); margin-bottom: 2.5rem; }
+.page h2 { font-size: var(--step-1); margin: 2.75rem 0 1rem; }
+
+.entries { list-style: none; padding: 0; margin: 0; }
+.entry { padding: 1.25rem 0; border-top: 1px solid var(--rule); }
+.entry:last-child { border-bottom: 1px solid var(--rule); }
+.entry h3 { font-size: var(--step-0); }
+.entry .meta { color: var(--muted); font-size: var(--step--1); margin: 0.15rem 0 0.6rem; }
+.entry .body > :last-child { margin-bottom: 0; }
+.entry .links { display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; font-size: var(--step--1); margin-top: 0.6rem; }
+
+.draft-tag {
+  font-size: 0.75rem; font-weight: 700; color: var(--amber);
+  border: 1px solid currentColor; padding: 0 0.35em; margin-left: 0.5em; vertical-align: 0.15em;
+}
+.placeholder { color: var(--amber); font-style: italic; }
+
+.prose { max-width: var(--measure); }
+.prose h2 { font-size: var(--step-1); margin: 2rem 0 0.75rem; }
+.prose blockquote { margin: 1.25rem 0; padding-left: 1rem; border-left: 3px solid var(--cobalt); color: var(--muted); }
+
+.site-foot { margin-top: 4rem; color: var(--muted); font-size: var(--step--1); }
+
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; animation: none !important; }
+}
