@@ -55,10 +55,8 @@ const rendered = await Promise.all(main.map(async (p) => ({ p, Content: (await r
   .entry :global(.shot) { margin: 0.4rem 0 0.9rem; }
   .publications { margin-bottom: 3rem; }
   .publications h2 { font-size: var(--text-name); margin: 0 0 1.25rem; }
-  .citations {
-    list-style: none; margin: 0; padding: 0; display: grid; gap: 1rem;
-    font-family: var(--font-prose); font-size: var(--text-prose); line-height: 1.65;
-  }
+  .citations { list-style: none; margin: 0; padding: 0; display: grid; gap: 1rem; }
+  .citations cite { font-style: normal; }
   .citations a { text-decoration: underline; text-decoration-color: var(--muted); text-underline-offset: 3px; }
   .citations a:hover { text-decoration-color: var(--accent); text-decoration-thickness: 2px; }
 </style>
