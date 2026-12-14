@@ -51,4 +51,17 @@ const posts = defineCollection({
   }),
 });
 
-export const collections = { projects, papers, reads, posts };
+// Papers I wrote. Shown as citations at the top of /projects/, newest first.
+const publications = defineCollection({
+  loader: glob({ pattern: '**/*.md', base: './src/content/publications' }),
+  schema: z.object({
+    title: z.string(),
+    authors: z.string(),
+    venue: z.string(),
+    year: z.number(),
+    url: z.string().url(),
+    status: z.enum(['published', 'manuscript']),
+  }),
+});
+
+export const collections = { projects, publications, papers, reads, posts };

@@ -3,12 +3,24 @@ import Page from '../layouts/Page.astro';
 import Dither from '../components/Dither.astro';
 import { getCollection, render } from 'astro:content';
 
+// Newest first; within a year, published papers before manuscripts.
+const publications = (await getCollection('publications')).sort((a, b) =>
+  b.data.year - a.data.year || Number(a.data.status === 'manuscript') - Number(b.data.status === 'manuscript'));
 const all = (await getCollection('projects')).sort((a, b) => a.data.order - b.data.order);
 const main = all.filter((p) => p.data.section === 'main');
 const earlier = all.filter((p) => p.data.section === 'earlier');
 const rendered = await Promise.all(main.map(async (p) => ({ p, Content: (await render(p)).Content })));
 ---
 <Page title="Projects" lede="Research and things I've built.">
+  <section id="publications" class="publications" aria-labelledby="publications-title">
+    <h2 id="publications-title">Publications</h2>
+    <ul class="citations">
+      {publications.map((p) => (
+        <li>{p.data.authors}. <a href={p.data.url}><cite>{p.data.title}.</cite></a> {p.data.venue}, {p.data.year}.</li>
+      ))}
+    </ul>
+  </section>
+
   <ul class="entries">
     {rendered.map(({ p, Content }) => (
       <li class="entry" id={p.id}>
@@ -41,4 +53,12 @@ const rendered = await Promise.all(main.map(async (p) => ({ p, Content: (await r
 
 <style>
   .entry :global(.shot) { margin: 0.4rem 0 0.9rem; }
+  .publications { margin-bottom: 3rem; }
+  .publications h2 { font-size: var(--text-name); margin: 0 0 1.25rem; }
+  .citations {
+    list-style: none; margin: 0; padding: 0; display: grid; gap: 1rem;
+    font-family: var(--font-prose); font-size: var(--text-prose); line-height: 1.65;
+  }
+  .citations a { text-decoration: underline; text-decoration-color: var(--muted); text-underline-offset: 3px; }
+  .citations a:hover { text-decoration-color: var(--accent); text-decoration-thickness: 2px; }
 </style>

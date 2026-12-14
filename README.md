@@ -17,7 +17,8 @@ npm run build      # production build, drafts hidden
 | Name, intro, Now lines, links | `src/site.ts` |
 | Music page (pieces, writing, favorites, playlists) | `src/music.ts` |
 | Projects | `src/content/projects/*.md` |
-| Papers | `src/content/papers/*.md` |
+| Publications (citations on the Projects page) | `src/content/publications/*.md` |
+| Paper notes | `src/content/papers/*.md` |
 | Reads (essays and talks) | `src/content/reads/*.md` |
 | Posts | `src/content/posts/*.md` |
 | Colors and type | `src/styles/global.css` |
