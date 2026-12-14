@@ -1,11 +1,14 @@
 ---
 import Page from '../layouts/Page.astro';
+import Player from '../components/Player.astro';
 import { music } from '../music';
 import { showDrafts } from '../site';
 
 const writing = music.writing.filter((w) => showDrafts || !w.draft);
 ---
 <Page title="Music" lede="I compose for orchestra, mostly in a film and game music style.">
+  <Player />
+
   <h2 id="compositions">Compositions</h2>
   {music.compositions.map((c) => (
     <figure class="piece">

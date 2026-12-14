@@ -241,6 +241,47 @@ async function motionChecks(base, failures) {
   await noJs.close();
 }
 
+// The music page's player. It needs YouTube, so if YouTube can't be reached this is a warning, not a failure.
+// The video must stay at least 200×200 (YouTube's terms) at every width; Play, Next and Previous must work.
+async function playerChecks(base, failures) {
+  const context = await browser.newContext({ deviceScaleFactor: 1 });
+  const page = await context.newPage();
+  try {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.goto(base + '/music/', { waitUntil: 'load' });
+    if (!(await page.waitForSelector('.player-ui:not([hidden])', { timeout: 20000 }).catch(() => null))) {
+      console.warn('Warning: the YouTube player never became ready (no network?). Player checks skipped.');
+      return;
+    }
+    const read = () => page.evaluate(() => ({
+      title: document.querySelector('[data-title]').textContent,
+      play: document.querySelector('[data-play]').textContent,
+      at: +document.querySelector('[data-seek]').value,
+    }));
+    await page.click('[data-play]');
+    await sleep(4000);
+    const playing = await read();
+    if (playing.play !== 'Pause' || playing.at < 1) failures.push(`player: Play didn't start playback (${JSON.stringify(playing)})`);
+    await page.locator('#working-to').screenshot({ path: `${OUT}music-player-playing.png` });
+    await page.click('[data-next]');
+    await sleep(1500);
+    const next = await read();
+    if (next.title === playing.title) failures.push('player: Next stayed on the same track');
+    await page.click('[data-prev]');
+    await sleep(1500);
+    if ((await read()).title !== playing.title) failures.push('player: Previous did not go back');
+    await page.click('[data-play]');
+    for (const width of [1440, 1280, 390, 360]) {
+      await page.setViewportSize({ width, height: 844 });
+      await sleep(200);
+      const r = await page.locator('#working-to iframe').boundingBox();
+      if (!r || r.width < 200 || r.height < 200) failures.push(`player: video is ${r && `${Math.round(r.width)}×${Math.round(r.height)}`} at ${width} wide, under 200×200`);
+    }
+  } finally {
+    await context.close();
+  }
+}
+
 const preview = process.env.BASE ? null : await startPreview();
 const base = process.env.BASE ?? preview.base;
 const browser = await chromium.launch();
@@ -298,6 +339,8 @@ try {
   }
 
   await motionChecks(base, failures);
+
+  await playerChecks(base, failures);
 
   // The toggle switches theme and the choice survives a reload.
   const context = await browser.newContext();

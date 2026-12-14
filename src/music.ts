@@ -1,8 +1,17 @@
 // Music page content. Replace the placeholders; empty lists hide their section.
 
-// What I'm working to right now. Edit by hand every few weeks; the homepage Music row shows it,
-// and the build dithers the video's thumbnail for the row's image (falling back to music-wave).
+// What I'm working to right now. Edit by hand every few weeks. The homepage Music row names it,
+// and the player on the music page starts with it.
 export const workingTo = { title: "City in the Clouds", artist: "BLUME", url: "https://www.youtube.com/watch?v=gBemDDqiG3w" };
+
+// What the player moves on to after `workingTo`, with Previous and Next. Order doesn't matter much.
+// Titles are shortened from YouTube's; edit them freely.
+export const queue = [
+  { title: '활공', artist: '낮달', url: 'https://www.youtube.com/watch?v=khnr4-ehwKA' },
+  { title: '에덴', artist: '낮달', url: 'https://youtu.be/OPyGdmedaWE' },
+  { title: 'Best Drum & Bass Mix 2020', artist: 'MrMoMMusic', url: 'https://youtu.be/7j4WQ5qOBZY' },
+  { title: 'The Journey', artist: 'SuicideSheeep', url: 'https://youtu.be/R8MWKsheHxk' },
+];
 
 export const music = {
   compositions: [

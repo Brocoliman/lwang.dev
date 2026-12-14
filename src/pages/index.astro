@@ -6,7 +6,6 @@ import Sun from '../components/Sun.astro';
 import { getCollection } from 'astro:content';
 import { site, visible, fmtDate } from '../site';
 import { music, workingTo } from '../music';
-import dithered from '../assets/dithered.json';
 
 const byRead = (a: any, b: any) => b.data.read.valueOf() - a.data.read.valueOf();
 const projects = (await getCollection('projects', (p) => p.data.section === 'main'))
@@ -15,11 +14,6 @@ const papers = (await getCollection('papers', visible)).sort(byRead).slice(0, 3)
 const reads = (await getCollection('reads', visible)).sort(byRead).slice(0, 3);
 const posts = (await getCollection('posts', visible))
   .sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf()).slice(0, 3);
-
-// The Music row shows the dithered thumbnail of what I'm working to, or the waveform if the build couldn't fetch it.
-const musicImage = 'working-to' in dithered
-  ? { name: 'working-to', alt: `Dithered cover of ${workingTo.title}` }
-  : { name: 'music-wave', alt: 'Dithered waveform' };
 ---
 <Base>
   <div class="home">
@@ -82,7 +76,7 @@ const musicImage = 'working-to' in dithered
       <section class="tile music" aria-labelledby="t-music">
         <h2 id="t-music"><a href="/music/">Music</a></h2>
         <div class="music-body">
-          <a class="music-image" href="/music/"><Dither name={musicImage.name} alt={musicImage.alt} eager /></a>
+          <a class="music-image" href="/music/"><Dither name="music-wave" alt="Dithered waveform" eager /></a>
           <ul class="items music-items">
             {music.compositions.map((c) => <li><a href="/music/#compositions">{c.title}</a><span>{c.scoring}</span></li>)}
             <li class="inspirations">
@@ -91,7 +85,7 @@ const musicImage = 'working-to' in dithered
             </li>
             <li>
               <strong>Working to</strong>
-              <span><a class="meta-link" href={workingTo.url}>{workingTo.title}, {workingTo.artist}</a></span>
+              <span><a class="meta-link" href="/music/#working-to">{workingTo.title}, {workingTo.artist}</a></span>
             </li>
           </ul>
         </div>

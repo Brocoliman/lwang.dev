@@ -51,8 +51,8 @@ Bold (700) marks item titles and headings. Everything else is 400. No uppercase 
   - Row-2 tiles list up to 3 items, newest first. Row 2 takes whatever height is left, and an item that doesn't fit is dropped whole. Never show part of an item.
   - Projects shows its items in 3 columns, each with a dithered thumbnail above the text. Every project thumbnail is 88×88. Thumbnail and title are one link, so hovering either develops the image; only the title underlines.
   - Elsewhere is a vertical list of the outside links: GitHub, X, LinkedIn, Email, High school portfolio. They appear nowhere else on the homepage. Only Email has a muted line under it: the address itself, as text.
-  - Music: the heading, then the image directly below it (the dithered "Working to" thumbnail, or music-wave if the build couldn't fetch it), then the items to the right of the image, starting right after it and following each other. Nothing is pushed to the far right.
-  - Music items, all from src/music.ts: each composition with its scoring ("For orchestra"); "Inspirations", whose muted line lists `composers`, as many whole names as fit on one line; and "Working to", whose muted line "<title>, <artist>" links to the video, with the 1px muted underline at rest.
+  - Music: the heading, then the music-wave image directly below it, then the items to the right of the image, starting right after it and following each other. Nothing is pushed to the far right.
+  - Music items, all from src/music.ts: each composition with its scoring ("For orchestra"); "Inspirations", whose muted line lists `composers`, as many whole names as fit on one line; and "Working to", whose muted line "<title>, <artist>" links to the player on the music page (/music/#working-to), with the 1px muted underline at rest. The homepage has no player; it would not fit one screen.
   - Below 900px wide, tiles stack in the order Now, Projects, Elsewhere, Paper notes, Posts, Reads, Music, and project thumbnails sit to the left of their text.
 - Header, on every page: only the site name (bold), then nav links and the theme toggle, right-aligned. It wraps on phones.
   - The theme toggle is a small framed button, set 24px further from the nav than the nav links are from each other. It has a 1px solid --muted border, square corners, 2px 10px padding, --text-small, and --muted text.
@@ -86,10 +86,21 @@ Bold (700) marks item titles and headings. Everything else is 400. No uppercase 
 - Render with <img width height> at the displayed size and image-rendering: pixelated. Never scale with CSS by a non-integer factor. The same holds for the live canvases that replace them (see "Motion").
 - The dithering is one module of pure functions over typed arrays, src/lib/dither-core.js, used by both scripts/dither.mjs and the browser, so the static images and the live canvases can't drift apart.
 - The script also writes each image's resized grayscale source to public/images/dithered/src/<name>.png (gray in RGB, alpha strictly 0 or 255) for the canvases to dither live.
-- "working-to" is not in dither.config.json. The script takes the video id from `workingTo.url` in src/music.ts, fetches https://i.ytimg.com/vi/<id>/hqdefault.jpg (cached in node_modules/.cache), trims the black letterbox, crops a centered square, and dithers it at 88×88 with Floyd–Steinberg and the rose spot (threshold 0.95). If neither the fetch nor the cache works, there is no "working-to" image and the Music row uses music-wave; the build never fails over it.
+- Don't dither video thumbnails or other photos for small slots: at 88px a photo turns into an unreadable mosaic. Dithers need a shape that reads at a glance (a logo, a torus, a waveform, hills).
 
 ## Music data
 - `workingTo` in src/music.ts is edited by hand every few weeks: { title, artist, url }. Nothing about it is typed anywhere else.
+- `queue` in src/music.ts is the player's backfill after `workingTo`: { title, artist, url } each, with titles shortened by hand from YouTube's.
+
+## Music page player
+"Working to" is the first section of the music page (src/components/Player.astro), id "working-to".
+- A YouTube player for [workingTo, ...queue], with the site's own controls under the video: the title (bold) and artist (muted); a dotted progress bar you can drag (ink dots up to the playhead, sparser muted dots after it, a 4×16 square playhead, a native range input underneath for keyboard and screen readers); elapsed and total time in muted --text-small, blank until YouTube reports the length; and "Previous", "Play"/"Pause" (bold ink) and "Next" as plain text buttons.
+- Previous restarts the track when it is more than 3 seconds in, otherwise goes back one; Next and the end of a track go forward; both wrap around.
+- Under the controls, the queue as a list (bold title, muted artist). The current track is marked "Now:". Clicking one plays it.
+- YouTube's terms require the video to stay visible and at least 200×200, so it is never hidden, covered or audio-only: it is 16:9 at the column's width with a 200px minimum height. YouTube's own controls are off (controls: 0), and it loads from youtube-nocookie.com.
+- The position updates on a 250ms timer while playing, never a frame loop.
+- Without JS, or until YouTube's player is ready, only the queue shows, as plain links to the videos.
+- The video itself is in full color, like the composition embeds below it; it is YouTube's content, not one of the site's images.
 - `composers` renders as "Inspirations" on the homepage and the music page. `also` renders on the music page only, as a muted "Also: …" line under Inspirations.
 - Each composition's `scoring` is its muted line on the homepage.
 

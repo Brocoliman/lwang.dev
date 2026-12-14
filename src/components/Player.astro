@@ -1,0 +1,190 @@
+---
+// "Working to" on the music page: a small YouTube player with the site's own controls (play/pause,
+// a dotted progress bar you can drag, previous/next) and the queue below it.
+// YouTube's terms require the video itself to stay visible and at least 200×200, so it is never hidden
+// or shrunk below that. Without JS, the queue is a plain list of links.
+import { workingTo, queue } from '../music';
+
+const youtubeId = (url: string) =>
+  (url.match(/[?&]v=([\w-]{11})/) ?? url.match(/youtu\.be\/([\w-]{11})/) ?? url.match(/\/(?:embed|shorts)\/([\w-]{11})/))?.[1];
+const tracks = [workingTo, ...queue]
+  .map((t) => ({ ...t, id: youtubeId(t.url) }))
+  .filter((t) => t.id);
+---
+<section id="working-to" class="player" aria-labelledby="working-to-title" data-tracks={JSON.stringify(tracks)}>
+  <h2 id="working-to-title">Working to</h2>
+
+  <div class="player-ui" hidden>
+    <div class="video"><div data-yt></div></div>
+    <p class="now-playing"><b data-title></b><span data-artist></span></p>
+    <div class="scrub">
+      <canvas class="track" aria-hidden="true"></canvas>
+      <input type="range" min="0" max="0" step="1" value="0" aria-label="Position in track" data-seek />
+    </div>
+    <p class="times"><span data-current></span><span data-duration></span></p>
+    <p class="controls">
+      <button type="button" data-prev>Previous</button>
+      <button type="button" data-play class="play">Play</button>
+      <button type="button" data-next>Next</button>
+    </p>
+  </div>
+
+  <ol class="queue">
+    {tracks.map((t, i) => (
+      <li><a href={t.url} data-index={i}>{t.title}</a><span>{t.artist}</span></li>
+    ))}
+  </ol>
+</section>
+
+<style>
+  .player { margin-bottom: 1rem; }
+  .player h2 { margin-top: 0; }
+  .player-ui { display: grid; gap: 10px; margin-bottom: 1.5rem; }
+  /* At least 200px tall at any width, as YouTube requires. */
+  .video { aspect-ratio: 16 / 9; min-height: 200px; background: var(--panel); }
+  .video :global(iframe) { width: 100%; height: 100%; border: 0; display: block; }
+  .now-playing { margin: 4px 0 0; display: flex; flex-wrap: wrap; gap: 0 12px; align-items: baseline; }
+  .now-playing span { color: var(--muted); font-size: var(--text-small); }
+
+  .scrub { position: relative; height: 16px; }
+  .track { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .scrub input {
+    position: absolute; inset: 0; width: 100%; height: 100%; margin: 0;
+    appearance: none; -webkit-appearance: none; background: transparent; cursor: pointer;
+  }
+  .scrub input::-webkit-slider-runnable-track { background: transparent; height: 16px; }
+  .scrub input::-moz-range-track { background: transparent; height: 16px; }
+  .scrub input::-webkit-slider-thumb {
+    -webkit-appearance: none; appearance: none; width: 4px; height: 16px; border: 0; border-radius: 0; background: var(--ink);
+  }
+  .scrub input::-moz-range-thumb { width: 4px; height: 16px; border: 0; border-radius: 0; background: var(--ink); }
+
+  .times { margin: 0; min-height: 1.5em; display: flex; justify-content: space-between; color: var(--muted); font-size: var(--text-small); }
+  .controls { margin: 0; display: flex; gap: 20px; align-items: baseline; }
+  .controls button { font: inherit; color: var(--muted); background: none; border: 0; padding: 0; cursor: pointer; }
+  .controls .play { color: var(--ink); font-weight: 700; }
+  .controls button:hover {
+    text-decoration: underline; text-decoration-color: var(--accent);
+    text-decoration-thickness: 2px; text-underline-offset: 3px;
+  }
+
+  .queue { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.6rem; }
+  .queue li { display: flex; flex-direction: column; }
+  .queue a { font-weight: 700; }
+  .queue a[aria-current='true']::before { content: 'Now: '; font-weight: 400; color: var(--muted); }
+  .queue span { color: var(--muted); font-size: var(--text-small); }
+</style>
+
+<script>
+  import { onThemeChange } from '../lib/motion.js';
+
+  type Track = { title: string; artist: string; url: string; id: string };
+  declare global { interface Window { YT?: any; onYouTubeIframeAPIReady?: () => void } }
+
+  const root = document.querySelector<HTMLElement>('#working-to');
+  if (root) {
+    const tracks: Track[] = JSON.parse(root.dataset.tracks!);
+    const $ = <T extends HTMLElement>(sel: string) => root.querySelector<T>(sel)!;
+    const ui = $('.player-ui'), seek = $<HTMLInputElement>('[data-seek]'), canvas = $<HTMLCanvasElement>('.track');
+    const playBtn = $<HTMLButtonElement>('[data-play]');
+    const links = [...root.querySelectorAll<HTMLAnchorElement>('.queue a')];
+    let index = 0, player: any = null, ticker = 0, dragging = false;
+
+    const fmt = (s: number) => {
+      s = Math.max(0, Math.floor(s || 0));
+      const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), sec = String(s % 60).padStart(2, '0');
+      return h ? `${h}:${String(m).padStart(2, '0')}:${sec}` : `${m}:${sec}`;
+    };
+
+    // The progress bar: ink dots up to the playhead, sparser muted dots after it.
+    const drawTrack = () => {
+      const dpr = devicePixelRatio || 1, w = canvas.clientWidth, h = canvas.clientHeight;
+      canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
+      const ctx = canvas.getContext('2d')!, css = getComputedStyle(root);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, w, h);
+      const max = +seek.max || 0, at = max ? (+seek.value / max) * w : 0, y = Math.round(h / 2) - 1;
+      ctx.fillStyle = css.getPropertyValue('--ink');
+      for (let x = 0; x < at; x += 3) ctx.fillRect(x, y, 2, 2);
+      ctx.fillStyle = css.getPropertyValue('--muted');
+      for (let x = Math.ceil(at / 6) * 6; x < w; x += 6) ctx.fillRect(x, y, 2, 2);
+    };
+
+    // Times stay blank until YouTube knows the length, which is once a video starts loading.
+    const showTimes = () => {
+      const known = +seek.max > 0;
+      $('[data-current]').textContent = known ? fmt(+seek.value) : '';
+      $('[data-duration]').textContent = known ? fmt(+seek.max) : '';
+      seek.setAttribute('aria-valuetext', `${fmt(+seek.value)} of ${fmt(+seek.max)}`);
+      drawTrack();
+    };
+
+    const showTrack = () => {
+      const t = tracks[index];
+      $('[data-title]').textContent = t.title;
+      $('[data-artist]').textContent = t.artist;
+      links.forEach((a, i) => a.setAttribute('aria-current', String(i === index)));
+      seek.max = '0'; seek.value = '0';
+      showTimes();
+    };
+
+    // While playing, the position updates four times a second on a timer (no frame loop).
+    const sync = () => {
+      if (!player || dragging) return;
+      seek.max = String(Math.floor(player.getDuration() || 0));
+      seek.value = String(Math.floor(player.getCurrentTime() || 0));
+      showTimes();
+    };
+    const setPlaying = (playing: boolean) => {
+      playBtn.textContent = playing ? 'Pause' : 'Play';
+      clearInterval(ticker);
+      if (playing) ticker = window.setInterval(sync, 250);
+      sync();
+    };
+
+    const load = (i: number, autoplay: boolean) => {
+      index = (i + tracks.length) % tracks.length;
+      showTrack();
+      if (autoplay) player.loadVideoById(tracks[index].id);
+      else player.cueVideoById(tracks[index].id);
+    };
+
+    // Previous restarts the track if it's more than 3 seconds in, as music players do.
+    $('[data-prev]').addEventListener('click', () => {
+      if (player.getCurrentTime() > 3) { player.seekTo(0, true); sync(); }
+      else load(index - 1, true);
+    });
+    $('[data-next]').addEventListener('click', () => load(index + 1, true));
+    playBtn.addEventListener('click', () => {
+      if (player.getPlayerState() === window.YT.PlayerState.PLAYING) player.pauseVideo();
+      else player.playVideo();
+    });
+    links.forEach((a, i) => a.addEventListener('click', (e) => { e.preventDefault(); load(i, true); }));
+
+    seek.addEventListener('input', () => { dragging = true; showTimes(); player.seekTo(+seek.value, false); });
+    seek.addEventListener('change', () => { dragging = false; player.seekTo(+seek.value, true); sync(); });
+
+    new ResizeObserver(drawTrack).observe(canvas);
+    onThemeChange(drawTrack);
+
+    // The controls only appear once YouTube's player is ready; until then (or if it never loads) the queue is plain links.
+    window.onYouTubeIframeAPIReady = () => {
+      player = new window.YT.Player(root.querySelector('[data-yt]'), {
+        host: 'https://www.youtube-nocookie.com',
+        videoId: tracks[0].id,
+        playerVars: { controls: 0, rel: 0, playsinline: 1 },
+        events: {
+          onReady: () => { ui.hidden = false; showTrack(); drawTrack(); },
+          onStateChange: (e: any) => {
+            const S = window.YT.PlayerState;
+            if (e.data === S.ENDED) load(index + 1, true);
+            else setPlaying(e.data === S.PLAYING || e.data === S.BUFFERING);
+          },
+        },
+      });
+    };
+    const api = document.createElement('script');
+    api.src = 'https://www.youtube.com/iframe_api';
+    document.head.append(api);
+  }
+</script>
