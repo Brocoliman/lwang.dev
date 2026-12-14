@@ -50,7 +50,7 @@ Bold (700) marks item titles and headings. Everything else is 400. No uppercase 
   - Tile padding is 18px. Each tile has a bold heading that links to its page (Now and Elsewhere have no page, so their headings are plain), then its items: a bold title plus a muted meta line.
   - Row-2 tiles list up to 3 items, newest first. Row 2 takes whatever height is left, and an item that doesn't fit is dropped whole. Never show part of an item.
   - Projects shows its items in 3 columns, each with a dithered thumbnail above the text. Every project thumbnail is 88×88.
-  - Elsewhere is a vertical list of the outside links: GitHub, X, LinkedIn, Email, High school portfolio. They appear nowhere else on the homepage.
+  - Elsewhere is a vertical list of the outside links: GitHub, X, LinkedIn, Email, High school portfolio. They appear nowhere else on the homepage. Each row is an item on one line: the bold link name, then its handle in --muted at --text-small, right-aligned (wrapping below only if the tile is too narrow). Handles are derived from the URLs and email in src/site.ts, never typed separately.
   - Music: the heading, then the music-wave image directly below it, then the items to the right of the image, starting right after it. Nothing is pushed to the far right. Items are the compositions and a "Listening" item whose muted line lists composers from src/music.ts, as many whole names as fit on one line.
   - Below 900px wide, tiles stack in the order Now, Projects, Elsewhere, Paper notes, Posts, Reads, Music, and project thumbnails sit to the left of their text.
 - Header, on every page: site name (bold), a one-line description (muted), then nav links and the theme toggle, right-aligned. It wraps on phones.

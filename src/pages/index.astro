@@ -13,6 +13,22 @@ const papers = (await getCollection('papers', visible)).sort(byRead).slice(0, 3)
 const reads = (await getCollection('reads', visible)).sort(byRead).slice(0, 3);
 const posts = (await getCollection('posts', visible))
   .sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf()).slice(0, 3);
+
+// The muted handle beside each Elsewhere link, read from its URL.
+const handle = (url: string) => {
+  if (url.startsWith('mailto:')) return url.slice('mailto:'.length);
+  const { hostname, pathname } = new URL(url);
+  const slug = pathname.split('/').filter(Boolean).pop();
+  if (!slug) return hostname.split('.').slice(-2).join('.');
+  if (/(^|\.)(x|twitter)\.com$/.test(hostname)) return `@${slug}`;
+  if (hostname.endsWith('linkedin.com')) return slug.replace(/-[0-9a-z]*\d[0-9a-z]*$/, ''); // drop LinkedIn's ID suffix
+  return slug;
+};
+const elsewhere = [
+  ...site.links,
+  { label: 'Email', url: `mailto:${site.email}` },
+  { label: 'High school portfolio', url: site.oldPortfolio },
+].map((l) => ({ ...l, handle: handle(l.url) }));
 ---
 <Base>
   <div class="home">
@@ -43,9 +59,7 @@ const posts = (await getCollection('posts', visible))
       <section class="tile elsewhere" aria-labelledby="t-elsewhere">
         <h2 id="t-elsewhere">Elsewhere</h2>
         <ul class="items">
-          {site.links.map((l) => <li><a href={l.url}>{l.label}</a></li>)}
-          <li><a href={`mailto:${site.email}`}>Email</a></li>
-          <li><a href={site.oldPortfolio}>High school portfolio</a></li>
+          {elsewhere.map((l) => <li><a href={l.url}>{l.label}</a><span>{l.handle}</span></li>)}
         </ul>
       </section>
 
@@ -142,6 +156,10 @@ const posts = (await getCollection('posts', visible))
   /* Phones and tablets: thumbnail to the left of its text. */
   .items .project { flex-direction: row; gap: 14px; align-items: flex-start; }
   .project div { display: flex; flex-direction: column; min-width: 0; }
+
+  .elsewhere .items > li {
+    flex-direction: row; flex-wrap: wrap; justify-content: space-between; align-items: baseline; column-gap: 4px;
+  }
 
   .music-body { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 32px; }
   .music-items { flex: 1 1 16rem; min-width: 0; }
