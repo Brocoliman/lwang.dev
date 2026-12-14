@@ -133,6 +133,8 @@ img { max-width: 100%; height: auto; display: block; }
   max-width: var(--measure);
 }
 .prose h2 { font-family: var(--font-ui); font-size: var(--text-name); margin: 2.25rem 0 0.75rem; }
+.prose a, .entry .body a { text-decoration: underline; text-decoration-color: var(--muted); text-decoration-thickness: 1px; text-underline-offset: 3px; }
+.prose a:hover, .entry .body a:hover { text-decoration-color: var(--accent); text-decoration-thickness: 2px; }
 .prose blockquote { margin: 1.25rem 0; padding-left: 1rem; color: var(--muted); font-style: italic; }
 .prose code { font-family: var(--font-ui); font-size: 0.9em; }
 .prose pre {
