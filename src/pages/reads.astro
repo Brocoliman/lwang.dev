@@ -6,6 +6,6 @@ import { visible } from '../site';
 
 const entries = await getCollection('reads', visible);
 ---
-<Page title="Reads" lede="Essays and talks, with my take on each.">
+<Page title="Reads" lede="Essays and talks with my opinions.">
   {entries.length ? <ReadList entries={entries} /> : <p class="lede">None yet.</p>}
 </Page>
