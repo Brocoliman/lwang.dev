@@ -1,115 +1,82 @@
 // Turns the grayscale sources in src/assets/dither-src/ into 1-bit dithers, one PNG per theme.
 // Rules are in DESIGN.md ("Dithering"); per-image settings are in dither.config.json.
-// Writes public/images/dithered/<name>-{dark,light}.png and src/assets/dithered.json (sizes for Dither.astro).
+// The dithering itself lives in src/lib/dither-core.js, which the browser uses too.
+// Writes:
+//   public/images/dithered/<name>-{dark,light}.png   static images (and the no-JS fallback)
+//   public/images/dithered/src/<name>.png            the resized grayscale source, for live canvases
+//   src/assets/dithered.json                         sizes and settings for Dither.astro
+// Also dithers the thumbnail of `workingTo` in src/music.ts as "working-to", when it can be fetched.
 import { readFile, mkdir, writeFile } from 'node:fs/promises';
 import sharp from 'sharp';
+import { renderImage, grayFromRGBA } from '../src/lib/dither-core.js';
 
 const SRC = 'src/assets/dither-src/';
 const OUT = 'public/images/dithered/';
+const GRAY_OUT = `${OUT}src/`;
 const MANIFEST = 'src/assets/dithered.json';
+const CACHE = 'node_modules/.cache/lwang-dither/';
 
-// Must match --ink in src/styles/global.css.
-const INK = { dark: '#d6d6d2', light: '#181818' };
-const SPOTS = {
-  amber: { dark: '#f0b44c', light: '#8a5a00' },
-  cyan: { dark: '#8fd3e8', light: '#1f6f8a' },
-  rose: { dark: '#e3879e', light: '#a83a5a' },
-};
+// Settings for the "Working to" thumbnail: an 88px square, dithered like a photo.
+const WORKING_TO = { name: 'working-to', width: 88, scale: 1, method: 'fs', spot: 'rose', threshold: 0.95 };
 
-// 8×8 Bayer matrix, values 0–63.
-const BAYER = [
-  [0, 32, 8, 40, 2, 34, 10, 42],
-  [48, 16, 56, 24, 50, 18, 58, 26],
-  [12, 44, 4, 36, 14, 46, 6, 38],
-  [60, 28, 52, 20, 62, 30, 54, 22],
-  [3, 35, 11, 43, 1, 33, 9, 41],
-  [51, 19, 59, 27, 49, 17, 57, 25],
-  [15, 47, 7, 39, 13, 45, 5, 37],
-  [63, 31, 55, 23, 61, 29, 53, 21],
-];
-
-const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
-
-// values: Float32Array of 0–1, opaque: Uint8Array mask. Returns a Uint8Array of dots (1 = dot).
-function dither(values, opaque, w, h, method) {
-  const dots = new Uint8Array(w * h);
-  if (method === 'bayer') {
-    for (let y = 0; y < h; y++)
-      for (let x = 0; x < w; x++) {
-        const i = y * w + x;
-        if (opaque[i]) dots[i] = values[i] > (BAYER[y % 8][x % 8] + 0.5) / 64 ? 1 : 0;
-      }
-    return dots;
-  }
-  if (method !== 'fs') throw new Error(`Unknown dither method "${method}"`);
-  // Floyd–Steinberg. Error only moves between opaque pixels, so transparent areas stay empty.
-  const v = Float32Array.from(values);
-  const push = (x, y, e) => {
-    if (x < 0 || x >= w || y >= h) return;
-    const j = y * w + x;
-    if (opaque[j]) v[j] += e;
-  };
-  for (let y = 0; y < h; y++)
-    for (let x = 0; x < w; x++) {
-      const i = y * w + x;
-      if (!opaque[i]) continue;
-      const q = v[i] >= 0.5 ? 1 : 0;
-      dots[i] = q;
-      const err = v[i] - q;
-      push(x + 1, y, (err * 7) / 16);
-      push(x - 1, y + 1, (err * 3) / 16);
-      push(x, y + 1, (err * 5) / 16);
-      push(x + 1, y + 1, (err * 1) / 16);
-    }
-  return dots;
-}
-
-async function render(entry) {
-  const { name, source, width, scale, method, spot, threshold } = entry;
+async function render(entry, input) {
+  const { name, width, scale, method, spot, threshold } = entry;
   if (![1, 2].includes(scale)) throw new Error(`${name}: scale must be 1 or 2`);
-  if (spot !== null && !SPOTS[spot]) throw new Error(`${name}: unknown spot "${spot}"`);
 
-  const { data, info } = await sharp(SRC + source)
-    .resize({ width })
-    .toColourspace('srgb')
-    .ensureAlpha()
-    .raw()
+  const { data, info } = await sharp(input).resize({ width }).toColourspace('srgb').ensureAlpha().raw()
     .toBuffer({ resolveWithObject: true });
-  const w = info.width, h = info.height, n = w * h;
+  const w = info.width, h = info.height;
+  const { gray, opaque } = grayFromRGBA(data, w, h);
+  const image = { gray, opaque, w, h, method, spot, threshold };
 
-  const g = new Float32Array(n), inv = new Float32Array(n), opaque = new Uint8Array(n);
-  for (let i = 0; i < n; i++) {
-    const [r, gr, b, a] = data.subarray(i * 4, i * 4 + 4);
-    g[i] = (0.2126 * r + 0.7152 * gr + 0.0722 * b) / 255;
-    inv[i] = 1 - g[i];
-    opaque[i] = a >= 128 ? 1 : 0;
-  }
-
-  const darkDots = dither(g, opaque, w, h, method);
-  const lightDots = dither(inv, opaque, w, h, method);
-  const isSpot = (i) => spot !== null && darkDots[i] && g[i] > threshold;
-
-  const paint = (dots, theme) => {
-    const px = Buffer.alloc(n * 4); // transparent by default
-    const ink = rgb(INK[theme]);
-    const spotRgb = spot && rgb(SPOTS[spot][theme]);
-    for (let i = 0; i < n; i++) {
-      // The light variant takes the spot wherever the dark one has it, dot or not, so highlights match.
-      const color = isSpot(i) ? spotRgb : dots[i] ? ink : null;
-      if (!color) continue;
-      px.set([...color, 255], i * 4);
-    }
-    return sharp(px, { raw: { width: w, height: h, channels: 4 } })
+  const save = (theme) =>
+    sharp(Buffer.from(renderImage(image, theme).buffer), { raw: { width: w, height: h, channels: 4 } })
       .resize({ width: w * scale, height: h * scale, kernel: 'nearest' })
       .png({ compressionLevel: 9 })
       .toFile(`${OUT}${name}-${theme}.png`);
-  };
-  await Promise.all([paint(darkDots, 'dark'), paint(lightDots, 'light')]);
-  return [name, { width: w * scale, height: h * scale }];
+
+  // The source for live canvases: gray in RGB, alpha strictly 0 or 255 so the browser reads it back exactly.
+  const src = Buffer.alloc(w * h * 4);
+  for (let i = 0; i < w * h; i++) {
+    const v = Math.round(gray[i] * 255);
+    src[i * 4] = src[i * 4 + 1] = src[i * 4 + 2] = v;
+    src[i * 4 + 3] = opaque[i] ? 255 : 0;
+  }
+  const saveGray = sharp(src, { raw: { width: w, height: h, channels: 4 } }).png().toFile(`${GRAY_OUT}${name}.png`);
+
+  await Promise.all([save('dark'), save('light'), saveGray]);
+  return [name, { width: w * scale, height: h * scale, w, h, scale, method, spot, threshold }];
+}
+
+// The YouTube thumbnail for `workingTo`: hqdefault's black letterbox trimmed off, then a centered square.
+// Cached per video id; returns null if there's no URL, no network and no cache.
+async function workingToThumbnail() {
+  const musicTs = await readFile('src/music.ts', 'utf8');
+  const url = musicTs.match(/workingTo\s*=\s*\{[^}]*\burl:\s*["'`]([^"'`]+)["'`]/)?.[1];
+  const id = url && (url.match(/[?&]v=([\w-]{11})/) ?? url.match(/youtu\.be\/([\w-]{11})/) ?? url.match(/\/(?:embed|shorts)\/([\w-]{11})/))?.[1];
+  if (!id) return null;
+  const cached = `${CACHE}${id}.jpg`;
+  try {
+    const res = await fetch(`https://i.ytimg.com/vi/${id}/hqdefault.jpg`, { signal: AbortSignal.timeout(8000) });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    await mkdir(CACHE, { recursive: true });
+    await writeFile(cached, Buffer.from(await res.arrayBuffer()));
+  } catch (err) {
+    try { await readFile(cached); } catch { console.warn(`dither: no thumbnail for ${id} (${err.message}); using music-wave`); return null; }
+  }
+  const { data, info } = await sharp(cached).trim({ background: '#000000', threshold: 40 }).toBuffer({ resolveWithObject: true });
+  const inset = 0.04; // stay clear of the soft edge the letterbox leaves behind
+  const side = Math.floor(Math.min(info.width, info.height) * (1 - 2 * inset));
+  return sharp(data)
+    .extract({ left: Math.round((info.width - side) / 2), top: Math.round((info.height - side) / 2), width: side, height: side })
+    .toBuffer();
 }
 
 const config = JSON.parse(await readFile('dither.config.json', 'utf8'));
-await mkdir(OUT, { recursive: true });
-const manifest = Object.fromEntries(await Promise.all(config.map(render)));
+await mkdir(GRAY_OUT, { recursive: true });
+const jobs = config.map((entry) => render(entry, SRC + entry.source));
+const thumb = await workingToThumbnail();
+if (thumb) jobs.push(render(WORKING_TO, thumb));
+const manifest = Object.fromEntries(await Promise.all(jobs));
 await writeFile(MANIFEST, JSON.stringify(manifest, null, 2) + '\n');
-console.log(`dither: ${config.length} images → ${OUT}`);
+console.log(`dither: ${jobs.length} images → ${OUT}`);

@@ -1,9 +1,15 @@
 // Music page content. Replace the placeholders; empty lists hide their section.
+
+// What I'm working to right now. Edit by hand every few weeks; the homepage Music row shows it,
+// and the build dithers the video's thumbnail for the row's image (falling back to music-wave).
+export const workingTo = { title: "City in the Clouds", artist: "BLUME", url: "https://www.youtube.com/watch?v=gBemDDqiG3w" };
+
 export const music = {
   compositions: [
     {
       title: "Wanderer's Chronicles",
       youtubeId: 'A8SRdTHJWDM',
+      scoring: 'For orchestra',
       note: '',
     },
   ],
@@ -29,7 +35,10 @@ export const music = {
     { title: 'Vogel im Kafig', composer: 'Hiroyuki Sawano', url: 'https://www.youtube.com/watch?v=H76_uW1Fnso'},
     { title: '二千年... 若しくは... 二万年後の君へ・・・', composer: 'Linked Horizon', url: 'https://youtu.be/zCefVNFwzUQ?si=gcSgWKGA74pMoLS4'},
   ] as { title: string; composer: string; url?: string }[],
-  composers: ['Ravel', 'Rimsky-Korsakov', 'Vangelis', 'Thomas Bergersen', 'Evan Call', 'Hiroyuki Sawano', 'drum and bass'],
+  // Shown as "Inspirations" on the homepage and the music page.
+  composers: ['Ravel', 'Rimsky-Korsakov', 'Vangelis', 'Thomas Bergersen', 'Evan Call', 'Hiroyuki Sawano'],
+  // Shown on the music page as a muted "Also: …" line under Inspirations.
+  also: ['drum and bass'],
   playlists: [
     { label: 'All-time favorites', url: 'https://www.youtube.com/playlist?list=PLXkUOZyDhnheb-G3bsnQzYSblZk2CI0VJ' },
     { label: '2026, Part 3', url: 'https://www.youtube.com/playlist?list=PLZvE7rfiFshA' },

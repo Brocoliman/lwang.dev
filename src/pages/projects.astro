@@ -11,7 +11,7 @@ const main = all.filter((p) => p.data.section === 'main');
 const earlier = all.filter((p) => p.data.section === 'earlier');
 const rendered = await Promise.all(main.map(async (p) => ({ p, Content: (await render(p)).Content })));
 ---
-<Page title="Projects" lede="Research and things I've built.">
+<Page title="Projects">
   <section id="publications" class="publications" aria-labelledby="publications-title">
     <h2 id="publications-title">Publications</h2>
     <ul class="citations">

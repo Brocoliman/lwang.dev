@@ -5,7 +5,7 @@ import { visible, fmtDate } from '../../site';
 
 const posts = (await getCollection('posts', visible)).sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf());
 ---
-<Page title="Posts" lede="Longer thoughts, mostly on AI, learning and music.">
+<Page title="Posts" lede="Mostly on AI, learning and music.">
   {posts.length ? (
     <ul class="entries">
       {posts.map((p) => (

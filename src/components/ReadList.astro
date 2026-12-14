@@ -15,7 +15,7 @@ const items = await Promise.all(sorted.map(async (e) => ({ e, Content: (await re
       </h3>
       <p class="meta">{e.data.author}. Read {fmtMonth(e.data.read)}.</p>
       <div class="body">
-        {empty ? <p class="placeholder">Take not written yet.</p> : <Content />}
+        {empty ? (!e.data.draft && <p class="placeholder">Take not written yet.</p>) : <Content />}
       </div>
     </li>
   ))}

@@ -11,10 +11,7 @@ const sections = [
 const here = Astro.url.pathname.replace(/\/?$/, '/');
 ---
 <header class="site-head">
-  <div class="id">
-    <a class="name" href="/">{site.name}</a>
-    <p class="desc">{site.headline}</p>
-  </div>
+  <a class="name" href="/">{site.name}</a>
   <nav aria-label="Sections">
     {sections.map((s) => (
       <a href={s.href} aria-current={here.startsWith(s.href) ? 'page' : undefined}>{s.label}</a>

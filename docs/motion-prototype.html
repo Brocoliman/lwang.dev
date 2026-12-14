@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>lwang.dev motion prototype</title>
+<meta name="claude:search" content="A prototype of hover and motion effects for a dark, dithered personal homepage. Hover the thumbnails to watch the 1-bit dithered images develop, spin a raymarched torus, and see the sun drawn at its real current position in New Haven or the Bay Area. Neutral grey tiles in a monospace face.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Mono:wght@400;700&family=Atkinson+Hyperlegible+Next:wght@400;700&display=swap">
+<style>
+:root{--bg:#171717;--panel:#202020;--panel-hover:#262626;--ink:#d6d6d2;--muted:#8f8f8a;--accent:#f0b44c}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 "Atkinson Hyperlegible Mono",ui-monospace,monospace}
+a{color:inherit;text-decoration:none}
+a:hover{text-decoration:underline;text-decoration-color:var(--accent);text-decoration-thickness:2px;text-underline-offset:3px}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+canvas{image-rendering:pixelated;display:block}
+.wrap{max-width:1180px;margin:0 auto;padding:28px 32px 48px;display:flex;flex-direction:column;gap:16px}
+header{display:flex;align-items:baseline;gap:20px;flex-wrap:wrap}
+header h1{margin:0;font-size:15px}
+header nav{margin-left:auto;display:flex;gap:20px;align-items:baseline}
+.theme{margin-left:24px;border:1px solid var(--muted);padding:2px 10px;font-size:13px;color:var(--muted)}
+.theme:hover,.theme:focus-visible{background:#e8e8e5;color:#181818;border-color:#e8e8e5}
+.grid{display:grid;grid-template-columns:260px 1fr 1fr;grid-template-rows:auto auto;gap:10px}
+.tile{background:var(--panel);padding:18px;display:flex;flex-direction:column;gap:12px;transition:background-color .12s}
+.tile:hover{background:var(--panel-hover)}
+.tile h2{margin:0;font-size:14px}
+.now{grid-row:1/3}
+.now p{margin:0;font:15px/1.5 "Atkinson Hyperlegible Next",system-ui,sans-serif}
+.sunrow{display:flex;gap:8px;align-items:baseline;font-size:13px;color:var(--muted)}
+.sunrow button{color:var(--muted)}
+.sunrow button[aria-pressed="true"]{color:var(--ink);font-weight:700}
+.sunrow button:hover{text-decoration:underline;text-decoration-color:var(--accent);text-decoration-thickness:2px;text-underline-offset:3px}
+.caption{font-size:13px;color:var(--muted);min-height:20px;margin-top:-6px}
+.projects{grid-column:2/4}
+.projects ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.projects li{display:flex;flex-direction:column;gap:6px}
+.projects li a.item{display:flex;flex-direction:column;gap:8px;text-decoration:none}
+.projects li a.item:hover b{text-decoration:underline;text-decoration-color:var(--accent);text-decoration-thickness:2px;text-underline-offset:3px}
+.meta{font-size:13px;color:var(--muted)}
+.music{grid-column:2/4;flex-direction:row;align-items:center;gap:28px}
+.music .entry{display:flex;flex-direction:column}
+.note{max-width:1180px;margin:0 auto;padding:0 32px 40px;color:var(--muted);font-size:13px}
+@media (max-width:900px){.grid{grid-template-columns:1fr}.now,.projects,.music{grid-column:auto;grid-row:auto}.projects ul{grid-template-columns:1fr}.projects li a.item{flex-direction:row;align-items:center}.music{flex-wrap:wrap}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Lucas Wang</h1>
+    <nav><a href="#">Projects</a><a href="#">Paper notes</a><a href="#">Reads</a><a href="#">Posts</a><a href="#">Music</a><button class="theme" type="button" aria-label="Switch to light theme">Light</button></nav>
+  </header>
+
+  <main class="grid">
+    <section class="tile now">
+      <h2><a href="#">Now</a></h2>
+      <canvas id="sun" width="105" height="75" style="width:210px;height:150px" role="img" aria-label="Dithered hills with the sun at its current position"></canvas>
+      <div class="sunrow">Sun in
+        <button type="button" data-city="nh" aria-pressed="true">New Haven</button><span aria-hidden="true">|</span>
+        <button type="button" data-city="ba" aria-pressed="false">Bay Area</button>
+      </div>
+      <div class="caption" id="suncap" aria-live="polite"></div>
+      <p>First-year at Yale, studying CS and math.</p>
+      <p>Studying reinforcement learning and self-supervised learning.</p>
+      <p>Developing the next project in ModelLabs.</p>
+    </section>
+
+    <section class="tile projects">
+      <h2><a href="#">Projects</a></h2>
+      <ul>
+        <li><a class="item" href="#" data-dev="honing"><canvas width="88" height="88" style="width:88px;height:88px" role="img" aria-label="Honing logo"></canvas><b>Honing</b></a><span class="meta">Self-improving decision models, tested in real-time games</span></li>
+        <li><a class="item" href="#" data-dev="torus"><canvas width="88" height="88" style="width:88px;height:88px" role="img" aria-label="Dithered torus"></canvas><b>ModelLabs</b></a><span class="meta">Foundation models built from scratch, by hand</span></li>
+        <li><a class="item" href="#" data-dev="plate"><canvas width="88" height="88" style="width:88px;height:88px" role="img" aria-label="Dithered color-vision test plate"></canvas><b>InnoColor</b></a><span class="meta">Real-time recoloring for color vision deficiency</span></li>
+      </ul>
+    </section>
+
+    <section class="tile music">
+      <h2><a href="#">Music</a></h2>
+      <a href="#" data-dev="wave" style="text-decoration:none"><canvas width="104" height="40" style="width:208px;height:80px" role="img" aria-label="Dithered waveform"></canvas></a>
+      <div class="entry"><a href="#"><b>Wanderer's Chronicles</b></a><span class="meta">For orchestra</span></div>
+      <div class="entry"><b>Inspirations</b><span class="meta">Ravel, Rimsky-Korsakov, Vangelis, Thomas Bergersen, Evan Call, Hiroyuki Sawano</span></div>
+    </section>
+  </main>
+</div>
+<p class="note">Prototype. Hover the sun, the thumbnails and the waveform; switch between New Haven and Bay Area. The sun is computed for the current time. With reduced motion turned on, changes happen without animation.</p>
+
+<script>
+const INK=[214,214,210], SPOT={amber:[240,180,76],cyan:[143,211,232],rose:[227,135,158]};
+const B8=[0,32,8,40,2,34,10,42,48,16,56,24,50,18,58,26,12,44,4,36,14,46,6,38,60,28,52,20,62,30,54,22,3,35,11,43,1,33,9,41,51,19,59,27,49,17,57,25,15,47,7,39,13,45,5,37,63,31,55,23,61,29,53,21];
+const bt=(x,y)=>(B8[(y&7)*8+(x&7)]+0.5)/64;
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const ease=t=>t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2;
+
+function tween(ms, onFrame, done){
+  if(reduce){onFrame(1);done&&done();return ()=>{};}
+  let start=null, id; const step=ts=>{if(start===null)start=ts;const t=Math.min(1,(ts-start)/ms);onFrame(t);if(t<1)id=requestAnimationFrame(step);else done&&done();};
+  id=requestAnimationFrame(step); return ()=>cancelAnimationFrame(id);
+}
+
+/* ---------- ordered-dither thumbnails that "develop" on hover ---------- */
+function paintOrdered(cv,g,a,p,thr,spot){
+  const w=cv.width,h=cv.height,ctx=cv.getContext('2d'),img=ctx.createImageData(w,h),d=img.data;
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=y*w+x;if(!a[i])continue;const v=g[i]*p;if(v>bt(x,y)){const c=(g[i]>thr&&p>0.97)?spot:INK;d[i*4]=c[0];d[i*4+1]=c[1];d[i*4+2]=c[2];d[i*4+3]=255;}}
+  ctx.putImageData(img,0,0);
+}
+function loadGray(src){return new Promise(res=>{const im=new Image();im.onload=()=>{const c=document.createElement('canvas');c.width=im.width;c.height=im.height;const x=c.getContext('2d');x.drawImage(im,0,0);const d=x.getImageData(0,0,c.width,c.height).data;const n=c.width*c.height,g=new Float32Array(n),a=new Uint8Array(n);for(let i=0;i<n;i++){g[i]=d[i*4]/255;a[i]=d[i*4+3]>127?1:0;}res({g,a});};im.src=src;});}
+
+const REST=0.72, STEPS=6;
+function developer(el, cv, draw){
+  let p=REST, stop=()=>{};
+  const go=target=>{stop();const from=p;stop=tween(300,t=>{const q=Math.round(ease(t)*STEPS)/STEPS;p=from+(target-from)*q;draw(p);});};
+  el.addEventListener('mouseenter',()=>go(1)); el.addEventListener('mouseleave',()=>go(REST));
+  el.addEventListener('focus',()=>go(1)); el.addEventListener('blur',()=>go(REST));
+  draw(p);
+}
+const SOURCES={honing:['data:image/png;base64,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','cyan',0.9],plate:['data:image/png;base64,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','rose',0.74],wave:['data:image/png;base64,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','rose',0.78]};
+for(const [key,[src,spot,thr]] of Object.entries(SOURCES)){
+  const el=document.querySelector(`[data-dev="${key}"]`), cv=el.querySelector('canvas');
+  loadGray(src).then(({g,a})=>developer(el,cv,p=>paintOrdered(cv,g,a,p,thr,SPOT[spot])));
+}
+
+/* ---------- torus: raymarched live, spins while hovered ---------- */
+(function(){
+  const el=document.querySelector('[data-dev="torus"]'), cv=el.querySelector('canvas'), S=88, R=0.62, rr=0.30;
+  const g=new Float32Array(S*S), a=new Uint8Array(S*S);
+  let spin=0.6, p=REST, hovering=false, raf=null, last=null;
+  function render(){
+    const tilt=0.9, ct=Math.cos(tilt), st=Math.sin(tilt), cs=Math.cos(spin), ss=Math.sin(spin);
+    let L=[-0.5,-0.7,-0.5]; const ln=Math.hypot(...L); L=L.map(v=>v/ln);
+    const rot=(x,y,z)=>{const x1=cs*x+ss*z, z1=-ss*x+cs*z; return [x1, ct*y-st*z1, st*y+ct*z1];};
+    const sdf=(x,y,z)=>{const q=Math.hypot(x,z)-R;return Math.hypot(q,y)-rr;};
+    for(let j=0;j<S;j++)for(let i=0;i<S;i++){
+      const u=(i-S/2)/(S*0.42), v=(j-S/2)/(S*0.42); let t=0, hit=false, P;
+      for(let k=0;k<48;k++){P=rot(u,v,-3+t);const d=sdf(...P);if(d<1e-3){hit=true;break;}t+=d;if(t>6)break;}
+      const idx=j*S+i; a[idx]=hit?1:0; if(!hit)continue;
+      const e=1e-3, nx=sdf(P[0]+e,P[1],P[2])-sdf(P[0]-e,P[1],P[2]), ny=sdf(P[0],P[1]+e,P[2])-sdf(P[0],P[1]-e,P[2]), nz=sdf(P[0],P[1],P[2]+e)-sdf(P[0],P[1],P[2]-e);
+      const nl=Math.hypot(nx,ny,nz)||1, Lr=rot(...L), lam=Math.max(0,(nx*Lr[0]+ny*Lr[1]+nz*Lr[2])/nl);
+      g[idx]=Math.min(1,0.06+0.9*Math.pow(lam,1.2));
+    }
+    paintOrdered(cv,g,a,p,0.8,SPOT.amber);
+  }
+  function loop(ts){ if(last!==null) spin+= (ts-last)/1000*1.4; last=ts; render(); if(hovering) raf=requestAnimationFrame(loop); else {raf=null; last=null;} }
+  developer(el, cv, q=>{p=q; if(!raf) render();});
+  if(!reduce){ el.addEventListener('mouseenter',()=>{hovering=true; if(!raf) raf=requestAnimationFrame(loop);}); el.addEventListener('mouseleave',()=>{hovering=false;}); }
+  render();
+})();
+
+/* ---------- the sun, where it is right now ---------- */
+const CITIES={nh:{name:'New Haven',lat:41.31,lon:-72.92,tz:'America/New_York'},ba:{name:'Bay Area',lat:37.77,lon:-122.42,tz:'America/Los_Angeles'}};
+function sunPos(date,lat,lon){
+  const r=Math.PI/180,n=date.getTime()/86400000+2440587.5-2451545.0;
+  const L=(280.460+0.9856474*n)%360,g=(357.528+0.9856003*n)%360;
+  const lam=L+1.915*Math.sin(g*r)+0.020*Math.sin(2*g*r),eps=23.439-0.0000004*n;
+  const ra=Math.atan2(Math.cos(eps*r)*Math.sin(lam*r),Math.cos(lam*r)),dec=Math.asin(Math.sin(eps*r)*Math.sin(lam*r));
+  const gmst=(280.46061837+360.98564736629*n)%360,H=(gmst+lon)*r-ra,la=lat*r;
+  const el=Math.asin(Math.sin(la)*Math.sin(dec)+Math.cos(la)*Math.cos(dec)*Math.cos(H));
+  const az=Math.atan2(-Math.sin(H)*Math.cos(dec),Math.sin(dec)*Math.cos(la)-Math.cos(dec)*Math.sin(la)*Math.cos(H));
+  return {elev:el/r,az:((az/r)+360)%360};
+}
+function nextCrossing(c,from){ // next sunrise or sunset, scanning minute by minute
+  const up=sunPos(from,c.lat,c.lon).elev>-0.83;
+  for(let m=1;m<=36*60;m++){const t=new Date(from.getTime()+m*60000);if((sunPos(t,c.lat,c.lon).elev>-0.83)!==up)return {t,rises:!up};}
+  return null;
+}
+(function(){
+  const cv=document.getElementById('sun'),cap=document.getElementById('suncap'),W=105,H=75,ctx=cv.getContext('2d');
+  // fixed hills
+  const ridge=(seed,oct,amp,base)=>{let s=seed;const rnd=()=>{s=(s*16807)%2147483647;return s/2147483647;};const ph=[];for(let o=0;o<oct;o++)ph.push([rnd()*6.28,rnd()*6.28]);
+    return Array.from({length:W},(_,x)=>{let y=0,A=1;for(let o=0;o<oct;o++){const f=2**o*3/W;y+=A*(Math.sin(x*f*6.28/3+ph[o][0])*0.6+Math.sin(x*f*6.28*0.71+ph[o][1])*0.4);A*=0.5;}return H*base-y*H*amp;});};
+  const layers=[[ridge(11,3,0.10,0.56),0.62],[ridge(23,4,0.088,0.66),0.40],[ridge(37,5,0.076,0.77),0.20],[ridge(51,5,0.064,0.88),0.06]];
+  const stars=Array.from({length:22},(_,i)=>[(i*37+11)%W,(i*53+7)%Math.floor(H*0.5)]);
+  let city='nh', state=null, glow=0, stopTw=()=>{}, stopGlow=()=>{};
+  const target=c=>{const s=sunPos(new Date(),CITIES[c].lat,CITIES[c].lon);return s;};
+  function project(s){const x=W*0.5+(s.az-180)/80*W*0.45, hz=H*0.56, y=hz-(s.elev/40)*(hz-H*0.12);return [x,y];}
+  function render(){
+    const s=state, [sx,sy]=project(s), day=Math.min(1,Math.max(0,(s.elev+8)/14)), rad=H*0.13;
+    const g=new Float32Array(W*H), halo=new Uint8Array(W*H);
+    for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+      let v=(0.03+0.52*Math.pow(y/H,1.6))*(0.2+0.8*day);
+      const dx=x-sx,dy=y-sy,d2=dx*dx+dy*dy;
+      if(s.elev>-2){ if(d2<rad*rad) v=0.97; else if(glow>0){ const pr=glow*0.32*Math.exp(-d2/(2*Math.pow(rad*1.7,2))); const hs=Math.sin(x*12.9898+y*78.233)*43758.5453, rnd=hs-Math.floor(hs); if(rnd<pr) halo[y*W+x]=1; } }
+      g[y*W+x]=v;
+    }
+    if(day<0.35) for(const [x,y] of stars) g[y*W+x]=0.9;
+    for(const [rid,shade] of layers) for(let x=0;x<W;x++) for(let y=Math.max(0,Math.ceil(rid[x]));y<H;y++){const depth=Math.min(1,(y-rid[x])/(H*0.35));g[y*W+x]=(shade*(1-0.5*depth)+0.02)*(0.35+0.65*day);halo[y*W+x]=0;}
+    // Floyd–Steinberg
+    const img=ctx.createImageData(W,H),D=img.data,src=g.slice();
+    for(let y=0;y<H;y++)for(let x=0;x<W;x++){const i=y*W+x,o=g[i],n=o>=0.5?1:0,e=o-n;
+      if(n||halo[i]){const c=(src[i]>0.9||halo[i])?SPOT.amber:INK;D[i*4]=c[0];D[i*4+1]=c[1];D[i*4+2]=c[2];D[i*4+3]=255;}
+      if(x+1<W)g[i+1]+=e*7/16; if(y+1<H){if(x>0)g[i+W-1]+=e*3/16;g[i+W]+=e*5/16;if(x+1<W)g[i+W+1]+=e/16;}}
+    ctx.putImageData(img,0,0);
+  }
+  function describe(){
+    const c=CITIES[city], now=new Date(), s=sunPos(now,c.lat,c.lon), fmt=t=>t.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit',timeZone:c.tz}).toLowerCase();
+    const nx=nextCrossing(c,now), up=s.elev>-0.83;
+    cap.textContent = up ? `${Math.round(s.elev)}° above the horizon at ${fmt(now)}${nx?`, sets at ${fmt(nx.t)}`:''}` : `Below the horizon at ${fmt(now)}${nx?`, rises at ${fmt(nx.t)}`:''}`;
+  }
+  function setCity(c){
+    city=c; document.querySelectorAll('.sunrow button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.city===c)));
+    const from={...state}, to=target(c); stopTw();
+    stopTw=tween(700,t=>{const k=ease(t);state={elev:from.elev+(to.elev-from.elev)*k,az:from.az+(to.az-from.az)*k};render();});
+    if(cap.textContent) describe();
+  }
+  state=target(city); render();
+  document.querySelectorAll('.sunrow button').forEach(b=>b.addEventListener('click',()=>setCity(b.dataset.city)));
+  const hoverOn=()=>{describe();stopGlow();const f=glow;stopGlow=tween(350,t=>{glow=f+(1-f)*ease(t);render();});};
+  const hoverOff=()=>{cap.textContent='';stopGlow();const f=glow;stopGlow=tween(350,t=>{glow=f*(1-ease(t));render();});};
+  cv.addEventListener('mouseenter',hoverOn); cv.addEventListener('mouseleave',hoverOff);
+  setInterval(()=>{state=target(city);render();},60000);
+})();
+</script>
+</body>
+</html>

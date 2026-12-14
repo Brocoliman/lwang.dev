@@ -13,7 +13,7 @@ const hasAside = Astro.slots.has('aside');
     <div class="page-body">
       {hasAside && <aside class="page-aside"><slot name="aside" /></aside>}
       <main>
-        <h1>{title}</h1>
+        <h1 class:list={{ solo: !lede }}>{title}</h1>
         {lede && <p class="lede">{lede}</p>}
         <slot />
       </main>

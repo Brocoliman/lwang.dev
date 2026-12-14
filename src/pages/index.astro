@@ -2,9 +2,11 @@
 import Base from '../layouts/Base.astro';
 import Header from '../components/Header.astro';
 import Dither from '../components/Dither.astro';
+import Sun from '../components/Sun.astro';
 import { getCollection } from 'astro:content';
 import { site, visible, fmtDate } from '../site';
-import { music } from '../music';
+import { music, workingTo } from '../music';
+import dithered from '../assets/dithered.json';
 
 const byRead = (a: any, b: any) => b.data.read.valueOf() - a.data.read.valueOf();
 const projects = (await getCollection('projects', (p) => p.data.section === 'main'))
@@ -14,21 +16,10 @@ const reads = (await getCollection('reads', visible)).sort(byRead).slice(0, 3);
 const posts = (await getCollection('posts', visible))
   .sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf()).slice(0, 3);
 
-// The muted handle beside each Elsewhere link, read from its URL.
-const handle = (url: string) => {
-  if (url.startsWith('mailto:')) return url.slice('mailto:'.length);
-  const { hostname, pathname } = new URL(url);
-  const slug = pathname.split('/').filter(Boolean).pop();
-  if (!slug) return hostname.split('.').slice(-2).join('.');
-  if (/(^|\.)(x|twitter)\.com$/.test(hostname)) return `@${slug}`;
-  if (hostname.endsWith('linkedin.com')) return slug.replace(/-[0-9a-z]*\d[0-9a-z]*$/, ''); // drop LinkedIn's ID suffix
-  return slug;
-};
-const elsewhere = [
-  ...site.links,
-  { label: 'Email', url: `mailto:${site.email}` },
-  { label: 'High school portfolio', url: site.oldPortfolio },
-].map((l) => ({ ...l, handle: handle(l.url) }));
+// The Music row shows the dithered thumbnail of what I'm working to, or the waveform if the build couldn't fetch it.
+const musicImage = 'working-to' in dithered
+  ? { name: 'working-to', alt: `Dithered cover of ${workingTo.title}` }
+  : { name: 'music-wave', alt: 'Dithered waveform' };
 ---
 <Base>
   <div class="home">
@@ -37,7 +28,7 @@ const elsewhere = [
     <main class="tiles">
       <section class="tile now" aria-labelledby="t-now">
         <h2 id="t-now">Now</h2>
-        <Dither name="now-hills" eager />
+        <Sun />
         <ul class="now-list">{site.now.map((line) => <li>{line}</li>)}</ul>
       </section>
 
@@ -49,8 +40,10 @@ const elsewhere = [
         <ul class="items">
           {projects.map((p) => (
             <li class="project">
-              <Dither name={p.data.image} alt={p.data.imageAlt} eager />
-              <div><a href={`/projects/#${p.id}`}>{p.data.title}</a><span>{p.data.tagline}</span></div>
+              <a class="item" href={`/projects/#${p.id}`}>
+                <Dither name={p.data.image} alt={p.data.imageAlt} eager />
+                <span class="text"><b>{p.data.title}</b><span>{p.data.tagline}</span></span>
+              </a>
             </li>
           ))}
         </ul>
@@ -59,7 +52,9 @@ const elsewhere = [
       <section class="tile elsewhere" aria-labelledby="t-elsewhere">
         <h2 id="t-elsewhere">Elsewhere</h2>
         <ul class="items">
-          {elsewhere.map((l) => <li><a href={l.url}>{l.label}</a><span>{l.handle}</span></li>)}
+          {site.links.map((l) => <li><a href={l.url}>{l.label}</a></li>)}
+          <li><a href={`mailto:${site.email}`}>Email</a><span>{site.email}</span></li>
+          <li><a href={site.oldPortfolio}>High school portfolio</a></li>
         </ul>
       </section>
 
@@ -87,12 +82,16 @@ const elsewhere = [
       <section class="tile music" aria-labelledby="t-music">
         <h2 id="t-music"><a href="/music/">Music</a></h2>
         <div class="music-body">
-          <Dither name="music-wave" eager />
+          <a class="music-image" href="/music/"><Dither name={musicImage.name} alt={musicImage.alt} eager /></a>
           <ul class="items music-items">
-            {music.compositions.map((c) => <li><a href="/music/#compositions">{c.title}</a><span>Composition</span></li>)}
-            <li class="listening">
-              <strong>Listening</strong>
+            {music.compositions.map((c) => <li><a href="/music/#compositions">{c.title}</a><span>{c.scoring}</span></li>)}
+            <li class="inspirations">
+              <strong>Inspirations</strong>
               <ul class="names">{music.composers.map((name) => <li>{name}</li>)}</ul>
+            </li>
+            <li>
+              <strong>Working to</strong>
+              <span><a class="meta-link" href={workingTo.url}>{workingTo.title}, {workingTo.artist}</a></span>
             </li>
           </ul>
         </div>
@@ -102,11 +101,26 @@ const elsewhere = [
 </Base>
 
 <!-- Row-2 lists wrap items that don't fit into a clipped second column (CSS below).
-     Mark those items inert so keyboard and screen-reader users don't land on hidden links. -->
+     Mark those items inert so keyboard and screen-reader users don't land on hidden links.
+     Also trim the Inspirations item to the names that fit, so the next item follows right after it. -->
 <script is:inline>
   (() => {
     const lists = document.querySelectorAll('.fit');
+    const trimNames = () => {
+      for (const names of document.querySelectorAll('.names')) {
+        const item = names.parentElement, first = names.firstElementChild;
+        item.style.maxWidth = '';
+        if (!first) continue;
+        const left = item.getBoundingClientRect().left;
+        const shown = [...names.children].filter((n) => n.offsetTop === first.offsetTop);
+        const title = document.createRange();
+        title.selectNodeContents(item.firstElementChild); // the title's text, not its stretched box
+        const right = Math.max(title.getBoundingClientRect().right, ...shown.map((n) => n.getBoundingClientRect().right));
+        item.style.maxWidth = `${Math.ceil(right - left)}px`;
+      }
+    };
     const mark = () => {
+      trimNames();
       for (const list of lists) {
         const left = list.getBoundingClientRect().left;
         for (const item of list.children) {
@@ -136,7 +150,10 @@ const elsewhere = [
     padding: 18px;
     display: flex; flex-direction: column; gap: 12px;
     min-width: 0;
+    transition: background-color 120ms;
   }
+  /* One step lighter on hover. The tile isn't a link; only its contents are. */
+  .tile:hover { background: var(--panel-hover); }
   .tile h2 { font-size: var(--text-name); }
   .tile-head { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; }
 
@@ -149,15 +166,24 @@ const elsewhere = [
   .now-list { margin: 0; padding: 0; list-style: none; display: grid; gap: 10px; }
   .now :global(.dither) { margin: 2px 0; }
 
-  /* Phones and tablets: thumbnail to the left of its text. */
-  .items .project { flex-direction: row; gap: 14px; align-items: flex-start; }
-  .project div { display: flex; flex-direction: column; min-width: 0; }
-
-  .elsewhere .items > li {
-    flex-direction: row; flex-wrap: wrap; justify-content: space-between; align-items: baseline; column-gap: 4px;
+  /* A project's thumbnail and title are one link, so hovering either develops the image.
+     Phones and tablets: thumbnail to the left of its text. */
+  .project .item { display: flex; flex-direction: row; gap: 14px; align-items: flex-start; font-weight: 400; }
+  .project .item:hover { text-decoration: none; }
+  .project .item:hover b {
+    text-decoration: underline; text-decoration-color: var(--accent);
+    text-decoration-thickness: 2px; text-underline-offset: 3px;
   }
+  .project .text { display: flex; flex-direction: column; min-width: 0; }
 
   .music-body { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 32px; }
+  .music-image { display: block; flex: none; line-height: 0; }
+  .music-image:hover { text-decoration: none; }
+  .items .meta-link {
+    color: inherit; font-weight: 400;
+    text-decoration: underline; text-decoration-color: var(--muted); text-decoration-thickness: 1px; text-underline-offset: 3px;
+  }
+  .items .meta-link:hover { text-decoration-color: var(--accent); text-decoration-thickness: 2px; }
   .music-items { flex: 1 1 16rem; min-width: 0; }
 
   /* As many whole composer names as fit on one line; the rest wrap out of sight. */
@@ -183,7 +209,7 @@ const elsewhere = [
     .music { grid-column: 2 / -1; grid-row: 3; }
 
     .projects .items { grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 18px; }
-    .items .project { flex-direction: column; gap: 10px; }
+    .project .item { flex-direction: column; gap: 10px; }
 
     /* Row 2 gets the leftover height. Items that don't fit wrap into a second
        column past the tile's edge, which overflow hides, so an item shows whole or not at all. */
@@ -196,6 +222,7 @@ const elsewhere = [
     .music-body { flex-wrap: nowrap; }
     .music-items { display: flex; gap: 32px; }
     .music-items > li { flex: none; }
-    .music-items > .listening { flex: 1 1 0; }
+    /* Shrinks to clip names, never grows, so the next item follows right after it. */
+    .music-items > .inspirations { flex: 0 1 auto; }
   }
 </style>

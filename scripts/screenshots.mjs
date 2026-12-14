@@ -1,7 +1,8 @@
-// Screenshots plus layout, contrast and pixel-scale checks for the DESIGN.md rules.
+// Screenshots plus layout, contrast, pixel-scale and motion checks for the DESIGN.md rules.
 //   SHOW_DRAFTS=1 npm run build && npm run screenshots
 // Serves dist/ with `astro preview` unless BASE is set (e.g. BASE=http://localhost:4321 for a running dev server).
-// Writes screenshots/<page>-<width>x<height>-<theme>.png and exits 1 if any check fails.
+// Writes screenshots/<page>-<width>x<height>-<theme>.png, screenshots/motion-*.png for hovered states,
+// and exits 1 if any check fails.
 import { spawn } from 'node:child_process';
 import { mkdir } from 'node:fs/promises';
 import { chromium } from 'playwright';
@@ -75,9 +76,17 @@ function contrastFailures() {
   return fails;
 }
 
-// Runs in the page. Every shown dither must be loaded and drawn at exactly its natural pixel size.
+// Runs in the page. Every shown dither must be loaded and drawn at exact integer scale:
+// an <img> at its natural size, a live <canvas> at a whole multiple of its pixel size.
 function ditherFailures(theme) {
   const fails = [];
+  for (const box of document.querySelectorAll('[data-dither]'))
+    if (box.querySelector('img')) fails.push(`${box.dataset.dither}: still an <img>, the live canvas never replaced it`);
+  for (const c of document.querySelectorAll('canvas.dither')) {
+    const r = c.getBoundingClientRect(), k = r.width / c.width;
+    if (!Number.isInteger(k) || k < 1 || r.height !== c.height * k) fails.push(`canvas ${c.width}×${c.height} drawn at ${r.width}×${r.height}`);
+    if (getComputedStyle(c).imageRendering !== 'pixelated') fails.push(`canvas ${c.width}×${c.height}: image-rendering is not pixelated`);
+  }
   for (const img of document.querySelectorAll('img.dither')) {
     const shown = getComputedStyle(img).display !== 'none';
     const wantShown = img.classList.contains(`dither-${theme}`);
@@ -107,12 +116,129 @@ function clipFailures() {
       if (list.classList.contains('fit') && outside !== item.inert) fails.push(`"${item.textContent.trim().slice(0, 30)}" inert=${item.inert} but ${outside ? 'hidden' : 'shown'}`);
     }
   }
-  for (const img of document.querySelectorAll('.project img.dither')) {
-    if (getComputedStyle(img).display === 'none') continue;
-    const r = img.getBoundingClientRect();
-    if (r.width !== 88 || r.height !== 88) fails.push(`${img.getAttribute('src')}: thumbnail is ${r.width}×${r.height}, not 88×88`);
+  for (const el of document.querySelectorAll('.project .dither')) {
+    if (getComputedStyle(el).display === 'none') continue;
+    const r = el.getBoundingClientRect();
+    if (r.width !== 88 || r.height !== 88) fails.push(`project thumbnail is ${r.width}×${r.height}, not 88×88`);
   }
   return fails;
+}
+
+// Counts requestAnimationFrame calls, so a check can tell whether any frame loop is running.
+const countFrames = () => {
+  window.__frames = 0;
+  const raf = window.requestAnimationFrame.bind(window);
+  window.requestAnimationFrame = (cb) => { window.__frames++; return raf(cb); };
+};
+const frames = (page) => page.evaluate(() => window.__frames);
+const waitForCanvases = (page) =>
+  page.waitForFunction(() => !document.querySelector('[data-dither] img, [data-sun] .sun-frame img'), null, { timeout: 5000 }).catch(() => {});
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+// Hovered states, city switching, idle frame loops and reduced motion, on the homepage at 1280×720.
+async function motionChecks(base, failures) {
+  for (const theme of THEMES) {
+    const context = await browser.newContext({ deviceScaleFactor: 1, viewport: { width: 1280, height: 720 } });
+    await context.addInitScript((t) => { localStorage.setItem('theme', t); localStorage.removeItem('sun-city'); }, theme);
+    await context.addInitScript(countFrames);
+    const page = await context.newPage();
+    await page.goto(base + '/', { waitUntil: 'networkidle' });
+    await waitForCanvases(page);
+    const where = `motion ${theme}`;
+
+    // Nothing hovered: no frame loop may run.
+    await page.mouse.move(2, 2);
+    await sleep(800);
+    let before = await frames(page);
+    await sleep(1000);
+    if ((await frames(page)) !== before) failures.push(`${where}: requestAnimationFrame runs while nothing is hovered`);
+
+    // Each project thumbnail, hovered.
+    const items = page.locator('.project .item');
+    for (let i = 0; i < (await items.count()); i++) {
+      const item = items.nth(i), name = (await item.locator('b').textContent()).trim().toLowerCase();
+      await item.locator('canvas').hover();
+      await sleep(450);
+      await page.locator('.tile.projects').screenshot({ path: `${OUT}motion-${theme}-hover-${name}.png` });
+      if (name === 'modellabs') {
+        const a = await item.locator('canvas').screenshot();
+        await sleep(120);
+        const b = await item.locator('canvas').screenshot();
+        if (a.equals(b)) failures.push(`${where}: the torus doesn't spin while hovered`);
+      }
+      await page.mouse.move(2, 2);
+      await sleep(450);
+    }
+    before = await frames(page);
+    await sleep(500);
+    if ((await frames(page)) !== before) failures.push(`${where}: a frame loop keeps running after the torus is left`);
+
+    // The music image, hovered.
+    await page.locator('.music-image canvas').hover();
+    await sleep(450);
+    await page.locator('.tile.music').screenshot({ path: `${OUT}motion-${theme}-hover-music.png` });
+
+    // The sun, hovered: caption appears; contrast holds on the hovered (lighter) tile.
+    await page.locator('[data-sun] canvas').hover();
+    await sleep(500);
+    await page.locator('.tile.now').screenshot({ path: `${OUT}motion-${theme}-hover-sun.png` });
+    const caption = (await page.locator('.sun-caption').textContent()).trim();
+    if (!/(above|Below) the horizon at \d/.test(caption)) failures.push(`${where}: sun caption is "${caption}"`);
+    for (const f of await page.evaluate(contrastFailures)) failures.push(`${where} (Now tile hovered): contrast ${f}`);
+    await page.mouse.move(2, 2);
+    await sleep(500);
+    if ((await page.locator('.sun-caption').textContent()).trim()) failures.push(`${where}: sun caption stays after leaving`);
+
+    // Each city: pressed state, remembered choice, and where the sun lands.
+    for (const city of ['ba', 'nh']) {
+      await page.click(`[data-city="${city}"]`);
+      await page.mouse.move(2, 2);
+      await sleep(900);
+      await page.locator('.tile.now').screenshot({ path: `${OUT}motion-${theme}-sun-${city}.png` });
+      const pressed = await page.getAttribute(`[data-city="${city}"]`, 'aria-pressed');
+      const saved = await page.evaluate(() => localStorage.getItem('sun-city'));
+      if (pressed !== 'true' || saved !== city) failures.push(`${where}: ${city} pressed=${pressed}, saved=${saved}`);
+    }
+    await context.close();
+  }
+
+  // Reduced motion: hovering changes things at once, and nothing moves afterwards.
+  const context = await browser.newContext({ deviceScaleFactor: 1, viewport: { width: 1280, height: 720 }, reducedMotion: 'reduce' });
+  await context.addInitScript(countFrames);
+  const page = await context.newPage();
+  await page.goto(base + '/', { waitUntil: 'networkidle' });
+  await waitForCanvases(page);
+  const targets = [
+    ['torus', page.locator('.project .item').nth(1).locator('canvas')],
+    ['honing', page.locator('.project .item').nth(0).locator('canvas')],
+    ['music', page.locator('.music-image canvas')],
+    ['sun', page.locator('[data-sun] canvas')],
+  ];
+  for (const [name, el] of targets) {
+    await el.hover();
+    const a = await el.screenshot();
+    await sleep(100);
+    const b = await el.screenshot();
+    if (!a.equals(b)) failures.push(`reduced motion: ${name} still changes 100ms after hover`);
+    await page.mouse.move(2, 2);
+  }
+  await page.click('[data-city="ba"]');
+  const s1 = await page.locator('[data-sun] canvas').screenshot();
+  await sleep(100);
+  const s2 = await page.locator('[data-sun] canvas').screenshot();
+  if (!s1.equals(s2)) failures.push('reduced motion: the sun still slides after switching city');
+  if ((await frames(page)) !== 0) failures.push(`reduced motion: requestAnimationFrame was called ${await frames(page)} times`);
+  await context.close();
+
+  // Without JS: the build-time images show, and the city buttons stay hidden.
+  const noJs = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 1280, height: 720 } });
+  const p2 = await noJs.newPage();
+  await p2.goto(base + '/', { waitUntil: 'networkidle' });
+  const shown = await p2.evaluate(() => [...document.querySelectorAll('img.dither')].filter((i) => getComputedStyle(i).display !== 'none' && i.naturalWidth > 0).length);
+  if (shown < 5) failures.push(`no JS: only ${shown} dithered images show`);
+  if (await p2.locator('.sun-row').isVisible()) failures.push('no JS: the city buttons show but do nothing');
+  await p2.screenshot({ path: `${OUT}home-1280x720-nojs.png` });
+  await noJs.close();
 }
 
 const preview = process.env.BASE ? null : await startPreview();
@@ -148,6 +274,8 @@ try {
         await page.goto(base + path, { waitUntil: 'networkidle' });
         await page.evaluate(() => document.fonts.ready);
         await page.evaluate(() => Promise.all([...document.images].map((i) => i.decode().catch(() => {}))));
+        await waitForCanvases(page);
+        await page.mouse.move(0, 0);
         await page.screenshot({ path: `${OUT}${key}-${size}-${theme}.png`, fullPage: true });
 
         const m = await page.evaluate(() => ({
@@ -168,6 +296,8 @@ try {
     }
     await context.close();
   }
+
+  await motionChecks(base, failures);
 
   // The toggle switches theme and the choice survives a reload.
   const context = await browser.newContext();

@@ -43,8 +43,9 @@ const writing = music.writing.filter((w) => showDrafts || !w.draft);
     </ol>
   ) : <p class="placeholder">About ten pieces from the all-time playlist go here.</p>}
 
-  <h2>Listening to</h2>
-  <p>{music.composers.join(', ')}.</p>
+  <h2>Inspirations</h2>
+  <p class="inspirations">{music.composers.join(', ')}.</p>
+  {music.also.length > 0 && <p class="also">Also: {music.also.join(', ')}</p>}
 
   <h2>Playlists</h2>
   <ul class="plain">
@@ -63,5 +64,7 @@ const writing = music.writing.filter((w) => showDrafts || !w.draft);
   .favorites li { display: flex; flex-direction: column; }
   .favorites a { font-weight: 700; }
   .favorites span { color: var(--muted); font-size: var(--text-small); }
+  .inspirations { margin-bottom: 0.35rem; }
+  .also { color: var(--muted); font-size: var(--text-small); }
   .plain { list-style: none; padding: 0; margin: 0; display: grid; gap: 0.35rem; }
 </style>
