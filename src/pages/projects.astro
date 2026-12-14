@@ -1,5 +1,6 @@
 ---
 import Page from '../layouts/Page.astro';
+import Dither from '../components/Dither.astro';
 import { getCollection, render } from 'astro:content';
 
 const all = (await getCollection('projects')).sort((a, b) => a.data.order - b.data.order);
@@ -13,7 +14,7 @@ const rendered = await Promise.all(main.map(async (p) => ({ p, Content: (await r
       <li class="entry" id={p.id}>
         <h3>{p.data.title}</h3>
         <p class="meta">{p.data.years}</p>
-        {p.data.image && <img src={p.data.image} alt={p.data.imageAlt ?? ''} class="shot" loading="lazy" />}
+        <Dither name={p.data.image} alt={p.data.imageAlt} class="shot" />
         <div class="body"><p>{p.data.summary}</p><Content /></div>
         {p.data.links.length > 0 && (
           <p class="links">{p.data.links.map((l) => <a href={l.url}>{l.label}</a>)}</p>
@@ -39,5 +40,5 @@ const rendered = await Promise.all(main.map(async (p) => ({ p, Content: (await r
 </Page>
 
 <style>
-  .shot { margin: 0.25rem 0 0.9rem; border: 1px solid var(--rule); }
+  .entry :global(.shot) { margin: 0.4rem 0 0.9rem; }
 </style>

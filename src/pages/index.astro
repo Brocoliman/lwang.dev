@@ -1,12 +1,14 @@
 ---
 import Base from '../layouts/Base.astro';
+import Header from '../components/Header.astro';
+import Dither from '../components/Dither.astro';
 import { getCollection } from 'astro:content';
-import { site, visible } from '../site';
+import { site, visible, fmtDate } from '../site';
 import { music } from '../music';
 
 const byRead = (a: any, b: any) => b.data.read.valueOf() - a.data.read.valueOf();
 const projects = (await getCollection('projects', (p) => p.data.section === 'main'))
-  .sort((a, b) => a.data.order - b.data.order);
+  .sort((a, b) => a.data.order - b.data.order).slice(0, 3);
 const papers = (await getCollection('papers', visible)).sort(byRead).slice(0, 2);
 const reads = (await getCollection('reads', visible)).sort(byRead).slice(0, 2);
 const posts = (await getCollection('posts', visible))
@@ -14,65 +16,64 @@ const posts = (await getCollection('posts', visible))
 ---
 <Base>
   <div class="home">
-    <header class="intro">
-      <div>
-        <h1>{site.fullName}</h1>
-        <p>{site.intro}</p>
-      </div>
-      <nav aria-label="Elsewhere" class="elsewhere">
-        {site.links.map((l) => <a href={l.url}>{l.label}</a>)}
-        <a href={`mailto:${site.email}`}>Email</a>
-      </nav>
-    </header>
+    <Header />
 
     <main class="tiles">
       <section class="tile now" aria-labelledby="t-now">
         <h2 id="t-now">Now</h2>
-        <ul>{site.now.map((line) => <li>{line}</li>)}</ul>
+        <Dither name="now-hills" eager />
+        <ul class="now-list">{site.now.map((line) => <li>{line}</li>)}</ul>
+        <nav aria-label="Elsewhere" class="elsewhere">
+          {site.links.map((l) => <a href={l.url}>{l.label}</a>)}
+          <a href={`mailto:${site.email}`}>Email</a>
+          <a href={site.oldPortfolio}>High school portfolio</a>
+        </nav>
       </section>
 
       <section class="tile projects" aria-labelledby="t-projects">
         <h2 id="t-projects"><a href="/projects/">Projects</a></h2>
-        <ul class="items two-col">
+        <ul class="items">
           {projects.map((p) => (
-            <li><a href={`/projects/#${p.id}`}>{p.data.title}</a><span>{p.data.tagline}</span></li>
+            <li class="project">
+              <Dither name={p.data.image} alt={p.data.imageAlt} eager />
+              <div><a href={`/projects/#${p.id}`}>{p.data.title}</a><span>{p.data.tagline}</span></div>
+            </li>
           ))}
         </ul>
       </section>
 
-      <section class="tile" aria-labelledby="t-papers">
+      <section class="tile papers" aria-labelledby="t-papers">
         <h2 id="t-papers"><a href="/papers/">Papers</a></h2>
         {papers.length ? (
           <ul class="items">{papers.map((r) => <li><a href={`/papers/#${r.id}`}>{r.data.title}</a><span>{r.data.author}</span></li>)}</ul>
         ) : <p class="empty">Notes on papers I've read.</p>}
       </section>
 
-      <section class="tile" aria-labelledby="t-reads">
+      <section class="tile posts" aria-labelledby="t-posts">
+        <h2 id="t-posts"><a href="/posts/">Posts</a></h2>
+        {posts.length ? (
+          <ul class="items">{posts.map((p) => <li><a href={`/posts/${p.id}/`}>{p.data.title}</a><span>{fmtDate(p.data.date)}</span></li>)}</ul>
+        ) : <p class="empty">No posts yet.</p>}
+      </section>
+
+      <section class="tile reads" aria-labelledby="t-reads">
         <h2 id="t-reads"><a href="/reads/">Reads</a></h2>
         {reads.length ? (
           <ul class="items">{reads.map((r) => <li><a href={`/reads/#${r.id}`}>{r.data.title}</a><span>{r.data.author}</span></li>)}</ul>
         ) : <p class="empty">Essays and talks, with my take.</p>}
       </section>
 
-      <section class="tile" aria-labelledby="t-posts">
-        <h2 id="t-posts"><a href="/posts/">Posts</a></h2>
-        {posts.length ? (
-          <ul class="items">{posts.map((p) => <li><a href={`/posts/${p.id}/`}>{p.data.title}</a></li>)}</ul>
-        ) : <p class="empty">No posts yet.</p>}
-      </section>
-
-      <section class="tile" aria-labelledby="t-music">
-        <h2 id="t-music"><a href="/music/">Music</a></h2>
-        <ul class="items">
-          {music.compositions.map((c) => <li><a href="/music/#compositions">{c.title}</a><span>Composition</span></li>)}
-          <li><span class="listening">Listening to {music.composers.slice(0, 4).join(', ')}</span></li>
-        </ul>
+      <section class="tile music" aria-labelledby="t-music">
+        <div class="music-text">
+          <h2 id="t-music"><a href="/music/">Music</a></h2>
+          <ul class="items">
+            {music.compositions.map((c) => <li><a href="/music/#compositions">{c.title}</a><span>Composition</span></li>)}
+            <li><span>Listening to {music.composers.slice(0, 4).join(', ')}</span></li>
+          </ul>
+        </div>
+        <Dither name="music-wave" eager />
       </section>
     </main>
-
-    <footer class="home-foot">
-      <a href={site.oldPortfolio}>High school portfolio</a>
-    </footer>
   </div>
 </Base>
 
@@ -80,74 +81,53 @@ const posts = (await getCollection('posts', visible))
   .home {
     min-height: 100svh;
     display: grid;
-    grid-template-rows: auto 1fr auto;
-    gap: clamp(1rem, 2.5vh, 1.75rem);
-    padding: var(--pad);
-    max-width: 90rem;
-    margin: 0 auto;
+    grid-template-rows: auto 1fr;
+    gap: 14px;
+    padding: 20px var(--pad);
   }
 
-  .intro {
-    display: flex; justify-content: space-between; align-items: flex-end;
-    gap: 1rem 2rem; flex-wrap: wrap;
-  }
-  .intro h1 {
-    font-size: var(--step-3);
-    letter-spacing: -0.02em;
-    line-height: 1;
-    margin-bottom: 0.6rem;
-  }
-  .intro p { color: var(--muted); max-width: 38rem; margin: 0; }
-  .elsewhere { display: flex; gap: 0.25rem 1.1rem; flex-wrap: wrap; font-size: var(--step--1); }
-
-  /* Six tiles. Hairline grid made from the gap over a rule-colored backdrop. */
-  .tiles {
-    display: grid;
-    gap: 1px;
-    background: var(--rule);
-    border: 1px solid var(--rule);
-    grid-template-columns: 1fr;
-  }
+  /* Tiles are --panel blocks; the 10px gap shows --bg between them. No borders. */
+  .tiles { display: grid; gap: 10px; grid-template-columns: minmax(0, 1fr); }
   .tile {
-    background: var(--sheet);
-    padding: clamp(1rem, 2.2vw, 1.5rem);
-    display: flex; flex-direction: column; gap: 0.9rem;
+    background: var(--panel);
+    padding: 18px;
+    display: flex; flex-direction: column; gap: 12px;
     min-width: 0;
   }
-  .tile h2 { font-size: var(--step-1); }
-  .tile h2 a { text-decoration: none; }
-  .tile h2 a:hover { text-decoration: underline; }
+  .tile h2 { font-size: var(--text-name); }
 
-  .items { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.7rem; }
-  .items li { display: flex; flex-direction: column; }
-  .items a { font-weight: 700; text-decoration: none; }
-  .items a:hover { text-decoration: underline; }
-  .items span { color: var(--muted); font-size: var(--step--1); line-height: 1.4; }
-  .items .listening { font-size: var(--step--1); }
-  .empty { color: var(--muted); font-size: var(--step--1); margin: 0; }
+  .items { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+  .items li { display: flex; flex-direction: column; min-width: 0; }
+  .items a { font-weight: 700; }
+  .items span { color: var(--muted); font-size: var(--text-small); }
+  .empty { color: var(--muted); margin: 0; }
 
-  /* The one loud element */
-  .now { background: var(--cobalt); color: var(--cobalt-ink); }
-  .now h2 { font-size: var(--step-2); }
-  .now ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 0.9rem; font-size: var(--step-1); line-height: 1.3; }
-  .now :focus-visible { outline-color: var(--cobalt-ink); }
+  .now-list { margin: 0; padding: 0; list-style: none; display: grid; gap: 10px; }
+  .now :global(.dither) { margin: 2px 0; }
 
-  .home-foot { font-size: var(--step--1); color: var(--muted); }
+  /* Phones and tablets: thumbnail to the left of its text. */
+  .items .project { flex-direction: row; gap: 14px; align-items: flex-start; }
+  .project div { display: flex; flex-direction: column; min-width: 0; }
+
+  .music { flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; }
+  .music-text { display: flex; flex-direction: column; gap: 12px; }
+
+  .elsewhere { margin-top: auto; padding-top: 6px; display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; font-size: var(--text-small); }
 
   @media (min-width: 900px) {
     .tiles {
-      grid-template-columns: 1.15fr 1fr 1fr 1fr;
-      grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);
+      grid-template-columns: 260px minmax(0, 1fr) minmax(0, 1fr) 300px;
+      grid-template-rows: minmax(0, 1fr) minmax(0, 1fr) auto;
     }
-    .now { grid-row: 1 / span 2; justify-content: space-between; }
-    .now ul { font-size: var(--step-2); max-width: 16ch; }
-    .projects { grid-column: 2 / span 2; }
-    .two-col { grid-template-columns: 1fr 1fr; column-gap: 1.5rem; }
-  }
-  @media (min-width: 900px) and (max-height: 820px) {
-    .now ul { font-size: var(--step-1); }
-    .intro h1 { font-size: clamp(2rem, 3.4vw, 2.75rem); margin-bottom: 0.35rem; }
-    .tile { padding: 1rem 1.25rem; gap: 0.6rem; }
-    .items { gap: 0.5rem; }
+    .now { grid-column: 1; grid-row: 1 / -1; }
+    .projects { grid-column: 2 / 4; grid-row: 1; }
+    .papers { grid-column: 2 / 4; grid-row: 2; }
+    .posts { grid-column: 4; grid-row: 1; }
+    .reads { grid-column: 4; grid-row: 2; }
+    .music { grid-column: 2 / -1; grid-row: 3; flex-wrap: nowrap; }
+    .music .items { grid-auto-flow: column; justify-content: start; align-items: end; column-gap: 32px; }
+
+    .projects .items { grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 18px; }
+    .items .project { flex-direction: column; gap: 10px; }
   }
 </style>

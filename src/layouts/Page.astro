@@ -1,36 +1,36 @@
 ---
 import Base from './Base.astro';
+import Header from '../components/Header.astro';
 import { site } from '../site';
 
 interface Props { title: string; lede?: string; description?: string }
 const { title, lede, description } = Astro.props;
-
-const sections = [
-  { href: '/projects/', label: 'Projects' },
-  { href: '/papers/', label: 'Papers' },
-  { href: '/reads/', label: 'Reads' },
-  { href: '/posts/', label: 'Posts' },
-  { href: '/music/', label: 'Music' },
-];
-const here = Astro.url.pathname.replace(/\/?$/, '/');
+const hasAside = Astro.slots.has('aside');
 ---
 <Base title={title} description={description ?? lede}>
-  <div class="page">
-    <header class="page-head">
-      <a class="home" href="/">{site.name}</a>
-      <nav aria-label="Sections">
-        {sections.map((s) => (
-          <a href={s.href} aria-current={here.startsWith(s.href) ? 'page' : undefined}>{s.label}</a>
-        ))}
-      </nav>
-    </header>
-    <main>
-      <h1>{title}</h1>
-      {lede && <p class="lede">{lede}</p>}
-      <slot />
-    </main>
+  <div class="page-top"><Header /></div>
+  <div class:list={['page', { 'has-aside': hasAside }]}>
+    <div class="page-body">
+      {hasAside && <aside class="page-aside"><slot name="aside" /></aside>}
+      <main>
+        <h1>{title}</h1>
+        {lede && <p class="lede">{lede}</p>}
+        <slot />
+      </main>
+    </div>
     <footer class="site-foot">
       <a href={`mailto:${site.email}`}>{site.email}</a>
     </footer>
   </div>
 </Base>
+
+<style>
+  .page-aside { display: none; }
+
+  /* Post pages: a 260px column of section links beside the 40rem text column. */
+  @media (min-width: 1100px) {
+    .has-aside { max-width: calc(260px + 3rem + var(--measure) + 2 * var(--pad)); }
+    .has-aside .page-body { display: grid; grid-template-columns: 260px var(--measure); column-gap: 3rem; }
+    .page-aside { display: block; }
+  }
+</style>

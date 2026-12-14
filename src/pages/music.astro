@@ -54,12 +54,14 @@ const writing = music.writing.filter((w) => showDrafts || !w.draft);
 
 <style>
   .piece { margin: 0; }
-  .video { aspect-ratio: 16 / 9; border: 1px solid var(--rule); background: var(--sheet); }
+  .video { aspect-ratio: 16 / 9; background: var(--panel); }
   .video iframe { width: 100%; height: 100%; border: 0; display: block; }
   figcaption { margin-top: 0.6rem; }
   figcaption span { color: var(--muted); }
-  .favorites { padding-left: 1.4rem; }
-  .favorites li { margin-bottom: 0.35rem; }
-  .favorites span { color: var(--muted); margin-left: 0.5em; }
+  .piece + .piece { margin-top: 2rem; }
+  .favorites { list-style: none; padding: 0; margin: 0; display: grid; gap: 0.6rem; }
+  .favorites li { display: flex; flex-direction: column; }
+  .favorites a { font-weight: 700; }
+  .favorites span { color: var(--muted); font-size: var(--text-small); }
   .plain { list-style: none; padding: 0; margin: 0; display: grid; gap: 0.35rem; }
 </style>

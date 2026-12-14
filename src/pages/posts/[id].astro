@@ -9,12 +9,24 @@ export async function getStaticPaths() {
 }
 
 const { post } = Astro.props;
-const { Content } = await render(post);
+const { Content, headings } = await render(post);
+const sections = headings.filter((h) => h.depth === 2);
 const { date, written } = post.data;
 ---
 <Page title={post.data.title} description={post.data.summary}>
+  <nav slot="aside" class="toc" aria-label="On this page">
+    <a href="/posts/">All posts</a>
+    {sections.length > 0 && (
+      <ul>{sections.map((h) => <li><a href={`#${h.slug}`}>{h.text}</a></li>)}</ul>
+    )}
+  </nav>
   <p class="lede">
     {written ? `Written ${fmtDate(written)}, edited ${fmtDate(date)}.` : fmtDate(date)}
   </p>
   <article class="prose"><Content /></article>
 </Page>
+
+<style>
+  .toc { position: sticky; top: var(--pad); display: grid; gap: 1.25rem; padding-top: 0.35rem; }
+  .toc ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; }
+</style>

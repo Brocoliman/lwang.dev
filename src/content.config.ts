@@ -15,7 +15,7 @@ const projects = defineCollection({
     section: z.enum(['main', 'earlier']).default('main'),
     order: z.number().default(100),
     links: z.array(link).default([]),
-    image: z.string().optional(),
+    image: z.string().optional(), // a name from dither.config.json
     imageAlt: z.string().optional(),
   }),
 });
