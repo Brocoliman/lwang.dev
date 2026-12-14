@@ -2,14 +2,23 @@
   "name": "lwang.dev",
   "version": "1.0.0",
   "scripts": {
+    "dither": "node scripts/dither.mjs",
+    "predev": "node scripts/dither.mjs",
     "dev": "astro dev",
+    "prebuild": "node scripts/dither.mjs",
     "build": "astro build",
-    "preview": "astro preview"
+    "preview": "astro preview",
+    "screenshots": "node scripts/screenshots.mjs"
   },
   "dependencies": {
+    "@fontsource/atkinson-hyperlegible-mono": "^5.3.1",
     "@fontsource/atkinson-hyperlegible-next": "^5.3.1",
-    "astro": "^7.5.1"
+    "astro": "^7.5.1",
+    "sharp": "^0.35.6"
   },
   "type": "module",
-  "private": true
+  "private": true,
+  "devDependencies": {
+    "playwright": "^1.66.0"
+  }
 }
