@@ -63,12 +63,15 @@ export function dither(values, opaque, w, h, method, exposure = 1) {
  * RGBA pixels (w×h, transparent background) for one theme.
  * spotMask marks the spot pixels, decided once from the dark variant so a highlight is the same
  * shape in both themes; they take the spot color whether or not that theme has a dot there.
+ * `spot` is one spot name, or a list of names where spotMask value k picks the k-th (1-based).
  */
 export function paint(dots, spotMask, w, h, theme, spot, out = new Uint8ClampedArray(w * h * 4)) {
   out.fill(0);
-  const ink = INK[theme], spotRgb = spot ? SPOTS[spot][theme] : null;
+  const ink = INK[theme];
+  const colors = (Array.isArray(spot) ? spot : spot ? [spot] : []).map((name) => SPOTS[name][theme]);
   for (let i = 0, n = w * h; i < n; i++) {
-    const c = spotRgb && spotMask && spotMask[i] ? spotRgb : dots[i] ? ink : null;
+    const k = spotMask ? spotMask[i] : 0;
+    const c = k && colors[k - 1] ? colors[k - 1] : dots[i] ? ink : null;
     if (!c) continue;
     out[i * 4] = c[0]; out[i * 4 + 1] = c[1]; out[i * 4 + 2] = c[2]; out[i * 4 + 3] = 255;
   }

@@ -4,8 +4,10 @@ import ReadList from '../components/ReadList.astro';
 import { getCollection } from 'astro:content';
 import { visible } from '../site';
 
-const entries = await getCollection('reads', visible);
+const entries = (await getCollection('reads', visible)).sort((a, b) => b.data.read.valueOf() - a.data.read.valueOf());
+// One table-of-contents row per entry, sized by its title and take.
+const toc = entries.map((e) => ({ id: e.id, title: e.data.title, length: e.data.title.length + (e.body ?? '').trim().length }));
 ---
-<Page title="Reads" lede="Essays and talks with my opinions.">
+<Page reading toc={toc} title="Reads" lede="Essays and talks with my opinions.">
   {entries.length ? <ReadList entries={entries} /> : <p class="lede">None yet.</p>}
 </Page>

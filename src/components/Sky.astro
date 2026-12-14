@@ -1,0 +1,128 @@
+---
+// The Now tile's picture: hills with the sun and moon where they really are, in New Haven or the Bay Area.
+// Without JS it's the static now-hills dither; the script swaps in a live canvas (DESIGN.md, "Motion").
+import Dither from './Dither.astro';
+---
+<div class="sky" data-sky>
+  <div class="sky-frame"><Dither name="now-hills" alt="Dithered hills under a large sun" eager live={false} /></div>
+  <p class="sky-cities" hidden>
+    <button type="button" data-city="nh" aria-pressed="true">New Haven</button><span aria-hidden="true">|</span><button type="button" data-city="ba" aria-pressed="false">Bay Area</button>
+  </p>
+  <p class="sky-caption" aria-live="polite"></p>
+</div>
+
+<style>
+  .sky { display: flex; flex-direction: column; gap: 8px; }
+  .sky-cities, .sky-caption { margin: 0; font-size: var(--text-small); color: var(--muted); }
+  .sky-cities:not([hidden]) { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; }
+  .sky-cities button { font: inherit; color: var(--muted); background: none; border: 0; padding: 0; cursor: pointer; }
+  .sky-cities button[aria-pressed='true'] { color: var(--ink); font-weight: 700; }
+  .sky-cities button:hover {
+    text-decoration: underline; text-decoration-color: var(--accent);
+    text-decoration-thickness: 2px; text-underline-offset: 3px;
+  }
+  /* Reserve two lines for the caption so the tile doesn't jump when it appears. */
+  .sky-caption { min-height: 3em; }
+</style>
+
+<script>
+  import { CITIES, W, H, SCALE, skyState, describeSky, renderSky, nearestBody, isUp } from '../lib/sky.js';
+  import { tween, ease, currentTheme, onThemeChange } from '../lib/motion.js';
+
+  type City = keyof typeof CITIES;
+  type Body = 'sun' | 'moon';
+  const KEY = 'sun-city';
+  const root = document.querySelector<HTMLElement>('[data-sky]');
+
+  if (root) {
+    const frame = root.querySelector<HTMLElement>('.sky-frame')!;
+    const cities = root.querySelector<HTMLElement>('.sky-cities')!;
+    const caption = root.querySelector<HTMLElement>('.sky-caption')!;
+    const buttons = [...cities.querySelectorAll<HTMLButtonElement>('button[data-city]')];
+
+    let city: City = 'nh';
+    try { const saved = localStorage.getItem(KEY); if (saved && saved in CITIES) city = saved as City; } catch {}
+
+    const canvas = document.createElement('canvas');
+    canvas.width = W; canvas.height = H;
+    canvas.className = 'dither';
+    canvas.style.width = `${W * SCALE}px`;
+    canvas.style.height = `${H * SCALE}px`;
+    canvas.tabIndex = 0;
+    canvas.setAttribute('role', 'img');
+    const ctx = canvas.getContext('2d')!;
+
+    let state = skyState(CITIES[city]);
+    let lit: Body | null = null, glow = 0, engaged = false;
+
+    const draw = () => ctx.putImageData(new ImageData(renderSky(state, lit, glow, currentTheme()), W, H), 0, 0);
+    const label = () => canvas.setAttribute('aria-label', `Dithered hills with the sun and moon where they are now in ${CITIES[city].name}`);
+    const describe = () => { caption.textContent = engaged ? describeSky(CITIES[city], lit) : ''; };
+
+    // Switching cities slides both bodies to their new places; azimuth takes the short way round.
+    let stopSlide = () => {};
+    const lerp = (a: any, b: any, k: number) => {
+      const dAz = ((b.az - a.az + 540) % 360) - 180;
+      return { ...b, elev: a.elev + (b.elev - a.elev) * k, az: (a.az + dAz * k + 360) % 360 };
+    };
+    const setCity = (c: City) => {
+      city = c;
+      try { localStorage.setItem(KEY, c); } catch {}
+      for (const b of buttons) b.setAttribute('aria-pressed', String(b.dataset.city === c));
+      label();
+      const from = state, to = skyState(CITIES[c]);
+      if (lit && !isUp(lit, to[lit])) lit = null;
+      describe();
+      stopSlide();
+      stopSlide = tween(700, (t) => {
+        const k = ease(t);
+        state = { sun: lerp(from.sun, to.sun, k), moon: lerp(from.moon, to.moon, k) };
+        draw();
+      });
+    };
+
+    // Light one body at a time: its glow fades in, the other's is gone, so the two never pile up.
+    let stopGlow = () => {};
+    const light = (body: Body | null) => {
+      if (body === lit && (glow > 0 || !body)) return;
+      stopGlow();
+      lit = body; glow = 0;
+      describe();
+      if (body) stopGlow = tween(350, (t) => { glow = ease(t); draw(); });
+      else draw();
+    };
+    const fadeOut = () => {
+      stopGlow();
+      const from = glow;
+      stopGlow = tween(350, (t) => { glow = from * (1 - ease(t)); draw(); }, () => { lit = null; });
+    };
+
+    // Pointer: the body nearest the pointer. Keyboard: the sun if it's up, otherwise the moon.
+    canvas.addEventListener('mousemove', (e) => {
+      const r = canvas.getBoundingClientRect(), first = !engaged;
+      engaged = true;
+      light(nearestBody(state, ((e.clientX - r.left) / r.width) * W, ((e.clientY - r.top) / r.height) * H));
+      if (first) describe();
+    });
+    canvas.addEventListener('mouseleave', () => {
+      if (canvas === document.activeElement) return;
+      engaged = false; describe(); fadeOut();
+    });
+    canvas.addEventListener('focus', () => { engaged = true; light(nearestBody(state, null, null)); describe(); });
+    canvas.addEventListener('blur', () => { engaged = false; describe(); fadeOut(); });
+
+    for (const b of buttons) b.addEventListener('click', () => setCity(b.dataset.city as City));
+    for (const b of buttons) b.setAttribute('aria-pressed', String(b.dataset.city === city));
+    onThemeChange(draw);
+    // Once a minute, move both bodies to now. A timer, not a frame loop.
+    setInterval(() => {
+      state = skyState(CITIES[city]);
+      if (lit && !isUp(lit, state[lit])) lit = null;
+      draw(); describe();
+    }, 60000);
+
+    label(); draw();
+    frame.replaceChildren(canvas);
+    cities.hidden = false;
+  }
+</script>

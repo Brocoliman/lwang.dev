@@ -1,0 +1,31 @@
+---
+// The frame on every page (DESIGN.md, "Layout"): one centered block, 1220px at most, with a 200px
+// sticky sidebar, a 40px gap and the content column, which ends with the footer.
+import Base from './Base.astro';
+import Sidebar from '../components/Sidebar.astro';
+import type { TocItem } from '../lib/toc';
+import Footer from '../components/Footer.astro';
+
+interface Props { title?: string; description?: string; toc?: TocItem[] }
+const { title, description, toc } = Astro.props;
+---
+<Base title={title} description={description}>
+  <div class="frame">
+    <Sidebar toc={toc} />
+    <div class="content">
+      <slot />
+      <Footer />
+    </div>
+  </div>
+</Base>
+
+<style>
+  .frame {
+    max-width: 1220px; margin: 0 auto; padding: 56px 0;
+    display: grid; grid-template-columns: 200px minmax(0, 1fr); column-gap: 40px; align-items: start;
+  }
+  .content { min-width: 0; }
+  @media (max-width: 899px) {
+    .frame { grid-template-columns: minmax(0, 1fr); row-gap: 32px; padding: 20px 0 40px; }
+  }
+</style>

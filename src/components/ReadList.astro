@@ -1,22 +1,51 @@
 ---
+// Reads and Paper notes entries (DESIGN.md, "Reading pages"): the title and take in the 660px text column,
+// and the author, read date and source in the 280px margin beside the title. Below 1100px the margin
+// folds under the title as one muted line.
 import { render } from 'astro:content';
-import { fmtMonth } from '../site';
+import { fmtDate } from '../site';
+import { sourceDomain } from '../lib/toc';
 
 interface Props { entries: any[] }
-const sorted = [...Astro.props.entries].sort((a, b) => b.data.read.valueOf() - a.data.read.valueOf());
-const items = await Promise.all(sorted.map(async (e) => ({ e, Content: (await render(e)).Content, empty: !e.body?.trim() })));
+const items = await Promise.all(Astro.props.entries.map(async (e) => ({ e, Content: (await render(e)).Content, empty: !e.body?.trim() })));
 ---
-<ul class="entries">
+<div class="read-list">
   {items.map(({ e, Content, empty }) => (
-    <li class="entry" id={e.id}>
-      <h3>
-        {e.data.url ? <a href={e.data.url}>{e.data.title}</a> : e.data.title}
-        {e.data.draft && <span class="draft-tag">Draft</span>}
-      </h3>
-      <p class="meta">{e.data.author}. Read {fmtMonth(e.data.read)}.</p>
-      <div class="body">
-        {empty ? (!e.data.draft && <p class="placeholder">Take not written yet.</p>) : <Content />}
-      </div>
-    </li>
+    <article class="read" id={e.id}>
+      <h2 class="read-title">{e.data.title}{e.data.draft && <span class="draft-tag">Draft</span>}</h2>
+      <p class="read-margin">
+        <span class="author">{e.data.author}</span>
+        <span class="when">Read {fmtDate(e.data.read)}</span>
+        {e.data.url && <a class="source" href={e.data.url}>{sourceDomain(e.data.url)}</a>}
+      </p>
+      {!(empty && e.data.draft) && (
+        <div class="entry"><div class="body">{empty ? <p class="placeholder">Take not written yet.</p> : <Content />}</div></div>
+      )}
+    </article>
   ))}
-</ul>
+</div>
+
+<style>
+  .read-list { display: grid; gap: 64px; }
+  .read { display: grid; grid-template-columns: minmax(0, 660px); grid-template-areas: 'title' 'margin' 'body'; }
+  .read-title { grid-area: title; font-size: 1.0625rem; line-height: 1.35; }
+  .read .entry { grid-area: body; margin-top: 12px; }
+
+  /* Narrow: one muted line under the title, separated by commas. */
+  .read-margin { grid-area: margin; margin: 4px 0 0; color: var(--muted); font-size: var(--text-small); }
+  .read-margin > * + *::before { content: ', '; color: var(--muted); text-decoration: none; display: inline-block; white-space: pre; }
+  .source { color: var(--muted); text-decoration: underline; text-decoration-color: var(--muted); text-underline-offset: 3px; }
+  .source:hover { text-decoration-color: var(--accent); text-decoration-thickness: 2px; }
+
+  /* Wide: the margin column, aligned to the top of the title. */
+  @media (min-width: 1100px) {
+    .read {
+      grid-template-columns: 660px 280px; column-gap: 40px;
+      grid-template-areas: 'title margin' 'body margin';
+      grid-template-rows: auto 1fr;
+    }
+    .read-margin { margin: 0; display: flex; flex-direction: column; gap: 2px; align-self: start; padding-top: 2px; }
+    .read-margin > * + *::before { content: none; }
+    .author { color: var(--ink); font-size: var(--text-ui); }
+  }
+</style>

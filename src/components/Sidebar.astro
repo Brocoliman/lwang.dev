@@ -1,0 +1,149 @@
+---
+// The sidebar on every page (DESIGN.md, "Layout"): name, nav, the dot table of contents under the
+// current section on reading pages, and the theme toggle pinned at the bottom.
+// Below 900px it becomes a bar across the top and the table of contents is hidden.
+import { site } from '../site';
+import type { TocItem } from '../lib/toc';
+
+interface Props { toc?: TocItem[] }
+const { toc = [] } = Astro.props;
+
+const sections = [
+  { href: '/projects/', label: 'Projects' },
+  { href: '/papers/', label: 'Paper notes' },
+  { href: '/reads/', label: 'Reads' },
+  { href: '/posts/', label: 'Posts' },
+  { href: '/music/', label: 'Music' },
+];
+const here = Astro.url.pathname.replace(/\/?$/, '/');
+
+// Each row's width follows its entry's text length: 16px at least, 140px for the longest.
+const longest = Math.max(1, ...toc.map((t) => t.length));
+const rowWidth = (n: number) => Math.round(Math.min(140, Math.max(16, (140 * n) / longest)));
+---
+<aside class="sidebar">
+  <a class="name" href="/">{site.name}</a>
+  <nav aria-label="Sections">
+    <ul class="sections">
+      {sections.map((s) => {
+        const current = here.startsWith(s.href);
+        return (
+          <li>
+            <a href={s.href} aria-current={current ? 'page' : undefined}>{s.label}</a>
+            {current && toc.length > 0 && (
+              <ol class="toc" aria-label="On this page">
+                {toc.map((t) => (
+                  <li><a class="toc-row" href={`#${t.id}`} aria-label={t.title} data-target={t.id} style={`--w: ${rowWidth(t.length)}px`}>
+                    <span class="dots" aria-hidden="true"></span><span class="toc-title" aria-hidden="true">{t.title}</span>
+                  </a></li>
+                ))}
+              </ol>
+            )}
+          </li>
+        );
+      })}
+    </ul>
+  </nav>
+  <button class="theme-toggle" type="button" aria-label="Switch to light theme" hidden>Light</button>
+</aside>
+
+<style>
+  .sidebar {
+    position: sticky; top: 56px; height: calc(100vh - 112px);
+    display: flex; flex-direction: column; gap: 24px; min-width: 0;
+  }
+  .name { font-weight: 700; font-size: var(--text-name); align-self: flex-start; }
+  nav { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; }
+  .sections { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; }
+  .sections > li > a[aria-current='page'] { font-weight: 700; }
+
+  /* The dot table of contents: one row of dots per entry, sized by its length. */
+  /* One column at the sidebar's width, so long titles are cut off rather than widening it. */
+  .toc { list-style: none; margin: 10px 0 6px; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; }
+  .toc-row { display: flex; align-items: center; gap: 8px; height: 9px; min-width: 0; overflow: hidden; transition: height 150ms; }
+  .toc-row:hover { text-decoration: none; }
+  .dots {
+    flex: none; width: var(--w); height: 3px;
+    background-image: radial-gradient(circle at 1.5px 1.5px, var(--muted) 1.25px, transparent 1.5px);
+    background-size: 5px 3px; background-repeat: repeat-x;
+    transition: width 150ms;
+  }
+  .toc-row.current .dots { background-image: radial-gradient(circle at 1.5px 1.5px, var(--accent) 1.25px, transparent 1.5px); }
+  .toc-title {
+    min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    font-size: var(--text-small); color: var(--muted); opacity: 0; transition: opacity 150ms;
+  }
+  .toc-row.current .toc-title { color: var(--ink); font-weight: 700; }
+  /* Hover or focus anywhere in it: rows shrink to 28px and show their titles. */
+  .toc:hover .toc-row, .toc:focus-within .toc-row { height: 20px; }
+  .toc:hover .dots, .toc:focus-within .dots { width: 28px; }
+  .toc:hover .toc-title, .toc:focus-within .toc-title { opacity: 1; }
+
+  .theme-toggle {
+    align-self: flex-start; padding: 2px 10px; border: 1px solid var(--muted); border-radius: 0;
+    font: inherit; font-size: var(--text-small); line-height: 1.5;
+    color: var(--muted); background: none; cursor: pointer;
+  }
+  /* Previews the theme it switches to. */
+  .theme-toggle:hover, .theme-toggle:focus-visible { background: var(--flip-bg); color: var(--flip-ink); }
+
+  @media (max-width: 899px) {
+    /* A bar: name on the left and the toggle on the right, the nav wrapping on the line below. */
+    .sidebar {
+      position: static; height: auto;
+      flex-direction: row; flex-wrap: wrap; align-items: center; gap: 8px 20px;
+    }
+    nav { order: 3; flex: 1 1 100%; overflow: visible; }
+    .sections { display: flex; flex-wrap: wrap; gap: 4px 16px; }
+    .toc { display: none; }
+    .theme-toggle { margin-left: auto; align-self: center; }
+  }
+</style>
+
+<script is:inline>
+  (() => {
+    // Theme toggle.
+    const root = document.documentElement;
+    const meta = document.querySelector('meta[name="color-scheme"]');
+    for (const button of document.querySelectorAll('.theme-toggle')) {
+      const label = () => {
+        const other = root.dataset.theme === 'light' ? 'dark' : 'light';
+        button.textContent = other === 'light' ? 'Light' : 'Dark';
+        button.setAttribute('aria-label', `Switch to ${other} theme`);
+      };
+      button.hidden = false;
+      label();
+      button.addEventListener('click', () => {
+        const theme = root.dataset.theme === 'light' ? 'dark' : 'light';
+        root.dataset.theme = theme;
+        meta.content = theme;
+        try { localStorage.setItem('theme', theme); } catch {}
+        label();
+      });
+    }
+
+    // Table of contents: the row for the entry at the middle of the viewport turns amber.
+    // An IntersectionObserver on the top half of the viewport says when an entry's top crosses the middle;
+    // the current one is the last entry whose top is above it.
+    // The sidebar comes before the entries in the page, so wait until they exist.
+    const start = () => {
+    const rows = [...document.querySelectorAll('.toc-row')];
+    const targets = rows.map((r) => document.getElementById(r.dataset.target)).filter(Boolean);
+    if (!targets.length) return;
+    const update = () => {
+      const middle = innerHeight / 2;
+      let current = targets[0];
+      for (const t of targets) if (t.getBoundingClientRect().top <= middle) current = t;
+      for (const r of rows) {
+        const on = r.dataset.target === current.id;
+        r.classList.toggle('current', on);
+        if (on) r.setAttribute('aria-current', 'location'); else r.removeAttribute('aria-current');
+      }
+    };
+    const io = new IntersectionObserver(update, { rootMargin: '0px 0px -50% 0px' });
+    for (const t of targets) io.observe(t);
+    update();
+    };
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+  })();
+</script>

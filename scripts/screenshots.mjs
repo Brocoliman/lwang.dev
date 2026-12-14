@@ -6,6 +6,7 @@
 import { spawn } from 'node:child_process';
 import { mkdir } from 'node:fs/promises';
 import { chromium } from 'playwright';
+import { CITIES, W, H, SCALE, skyState, project, SUN_R, MOON_R } from '../src/lib/sky.js';
 
 const OUT = 'screenshots/';
 const VIEWPORTS = [
@@ -14,7 +15,12 @@ const VIEWPORTS = [
   { width: 390, height: 844 },
 ];
 const THEMES = ['dark', 'light'];
-const ONE_SCREEN = ['1440x900', '1280x720'];
+// Three moments in New Haven for the sky: daytime with the moon up, night with it up, night with it down.
+const SKY_MOMENTS = {
+  'day-moon-up': '2026-12-14T18:00:00Z',
+  'night-moon-up': '2026-12-15T23:00:00Z',
+  'night-moon-down': '2026-12-14T03:00:00Z',
+};
 
 async function startPreview() {
   const port = 4329;
@@ -102,18 +108,17 @@ function ditherFailures(theme) {
   return fails;
 }
 
-// Runs in the page. Clipped lists (row-2 tiles, the composer line) must show each item whole or not at all,
+// Runs in the page. The composer line must show each name whole or not at all,
 // and every shown project thumbnail must be 88×88.
 function clipFailures() {
   const fails = [];
-  for (const list of document.querySelectorAll('.fit, .names')) {
+  for (const list of document.querySelectorAll('.names')) {
     const box = list.getBoundingClientRect();
     for (const item of list.children) {
       const r = item.getBoundingClientRect();
       const inside = r.left >= box.left - 0.5 && r.right <= box.right + 0.5 && r.top >= box.top - 0.5 && r.bottom <= box.bottom + 0.5;
       const outside = r.left >= box.right || r.top >= box.bottom || r.right <= box.left || r.bottom <= box.top;
       if (!inside && !outside) fails.push(`"${item.textContent.trim().slice(0, 30)}" is partly clipped`);
-      if (list.classList.contains('fit') && outside !== item.inert) fails.push(`"${item.textContent.trim().slice(0, 30)}" inert=${item.inert} but ${outside ? 'hidden' : 'shown'}`);
     }
   }
   for (const el of document.querySelectorAll('.project .dither')) {
@@ -132,7 +137,7 @@ const countFrames = () => {
 };
 const frames = (page) => page.evaluate(() => window.__frames);
 const waitForCanvases = (page) =>
-  page.waitForFunction(() => !document.querySelector('[data-dither] img, [data-sun] .sun-frame img'), null, { timeout: 5000 }).catch(() => {});
+  page.waitForFunction(() => !document.querySelector('[data-dither] img, [data-sky] .sky-frame img'), null, { timeout: 5000 }).catch(() => {});
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // Hovered states, city switching, idle frame loops and reduced motion, on the homepage at 1280×720.
@@ -173,21 +178,21 @@ async function motionChecks(base, failures) {
     await sleep(500);
     if ((await frames(page)) !== before) failures.push(`${where}: a frame loop keeps running after the torus is left`);
 
-    // The music image, hovered.
-    await page.locator('.music-image canvas').hover();
+    // The Working to image, hovered.
+    await page.locator('.working-to .item canvas').hover();
     await sleep(450);
-    await page.locator('.tile.music').screenshot({ path: `${OUT}motion-${theme}-hover-music.png` });
+    await page.locator('.tile.working-to').screenshot({ path: `${OUT}motion-${theme}-hover-working-to.png` });
 
-    // The sun, hovered: caption appears; contrast holds on the hovered (lighter) tile.
-    await page.locator('[data-sun] canvas').hover();
+    // The sky, hovered: a caption appears; contrast holds on the hovered (lighter) tile.
+    await page.locator('[data-sky] canvas').hover();
     await sleep(500);
-    await page.locator('.tile.now').screenshot({ path: `${OUT}motion-${theme}-hover-sun.png` });
-    const caption = (await page.locator('.sun-caption').textContent()).trim();
-    if (!/(above|Below) the horizon at \d/.test(caption)) failures.push(`${where}: sun caption is "${caption}"`);
+    await page.locator('.tile.now').screenshot({ path: `${OUT}motion-${theme}-hover-sky.png` });
+    const caption = (await page.locator('.sky-caption').textContent()).trim();
+    if (!/(Sun|Moon) (\d+° up|down)/.test(caption)) failures.push(`${where}: sky caption is "${caption}"`);
     for (const f of await page.evaluate(contrastFailures)) failures.push(`${where} (Now tile hovered): contrast ${f}`);
     await page.mouse.move(2, 2);
     await sleep(500);
-    if ((await page.locator('.sun-caption').textContent()).trim()) failures.push(`${where}: sun caption stays after leaving`);
+    if ((await page.locator('.sky-caption').textContent()).trim()) failures.push(`${where}: sky caption stays after leaving`);
 
     // Each city: pressed state, remembered choice, and where the sun lands.
     for (const city of ['ba', 'nh']) {
@@ -211,8 +216,8 @@ async function motionChecks(base, failures) {
   const targets = [
     ['torus', page.locator('.project .item').nth(1).locator('canvas')],
     ['honing', page.locator('.project .item').nth(0).locator('canvas')],
-    ['music', page.locator('.music-image canvas')],
-    ['sun', page.locator('[data-sun] canvas')],
+    ['working to', page.locator('.working-to .item canvas')],
+    ['sky', page.locator('[data-sky] canvas')],
   ];
   for (const [name, el] of targets) {
     await el.hover();
@@ -223,9 +228,9 @@ async function motionChecks(base, failures) {
     await page.mouse.move(2, 2);
   }
   await page.click('[data-city="ba"]');
-  const s1 = await page.locator('[data-sun] canvas').screenshot();
+  const s1 = await page.locator('[data-sky] canvas').screenshot();
   await sleep(100);
-  const s2 = await page.locator('[data-sun] canvas').screenshot();
+  const s2 = await page.locator('[data-sky] canvas').screenshot();
   if (!s1.equals(s2)) failures.push('reduced motion: the sun still slides after switching city');
   if ((await frames(page)) !== 0) failures.push(`reduced motion: requestAnimationFrame was called ${await frames(page)} times`);
   await context.close();
@@ -236,9 +241,70 @@ async function motionChecks(base, failures) {
   await p2.goto(base + '/', { waitUntil: 'networkidle' });
   const shown = await p2.evaluate(() => [...document.querySelectorAll('img.dither')].filter((i) => getComputedStyle(i).display !== 'none' && i.naturalWidth > 0).length);
   if (shown < 5) failures.push(`no JS: only ${shown} dithered images show`);
-  if (await p2.locator('.sun-row').isVisible()) failures.push('no JS: the city buttons show but do nothing');
+  if (await p2.locator('.sky-cities').isVisible()) failures.push('no JS: the city buttons show but do nothing');
   await p2.screenshot({ path: `${OUT}home-1280x720-nojs.png` });
   await noJs.close();
+}
+
+// Reads at 1440×900, scrolled so the second entry is at the middle: the sidebar stays in view and the
+// second table-of-contents row is the current one. Screenshotted with and without the table hovered.
+async function tocChecks(base, failures) {
+  for (const theme of THEMES) {
+    const context = await browser.newContext({ deviceScaleFactor: 1, viewport: { width: 1440, height: 900 } });
+    await context.addInitScript((t) => localStorage.setItem('theme', t), theme);
+    const page = await context.newPage();
+    await page.goto(base + '/reads/', { waitUntil: 'networkidle' });
+    const where = `toc ${theme}`;
+    await page.evaluate(() => {
+      const second = document.querySelectorAll('.read')[1];
+      scrollTo(0, second.getBoundingClientRect().top + scrollY - innerHeight / 2 + 40);
+    });
+    await page.mouse.move(700, 450);
+    await sleep(400);
+    const m = await page.evaluate(() => {
+      const side = document.querySelector('.sidebar').getBoundingClientRect();
+      const rows = [...document.querySelectorAll('.toc-row')];
+      return { sideTop: side.top, sideBottom: side.bottom, innerHeight, current: rows.findIndex((r) => r.classList.contains('current')),
+        currentColor: rows[1] && getComputedStyle(rows[1].querySelector('.dots')).backgroundImage };
+    });
+    if (m.sideTop < 0 || m.sideBottom > m.innerHeight) failures.push(`${where}: sidebar is out of view (${m.sideTop}–${m.sideBottom})`);
+    if (m.current !== 1) failures.push(`${where}: current row is ${m.current}, not the second`);
+    await page.screenshot({ path: `${OUT}reads-scrolled-1440x900-${theme}.png` });
+    await page.locator('.toc').hover();
+    await sleep(300);
+    await page.screenshot({ path: `${OUT}reads-scrolled-toc-hover-1440x900-${theme}.png` });
+    const shown = await page.evaluate(() => [...document.querySelectorAll('.toc-title')].every((t) => getComputedStyle(t).opacity === '1'));
+    if (!shown) failures.push(`${where}: titles don't show when the table of contents is hovered`);
+    await context.close();
+  }
+}
+
+// The sky at three fixed moments in New Haven, in both themes: at rest, then with the sun and the moon
+// each hovered. The pointer goes to where each body is drawn, computed with the same sky.js the page uses.
+async function skyChecks(base, failures) {
+  for (const theme of THEMES)
+    for (const [name, iso] of Object.entries(SKY_MOMENTS)) {
+      const context = await browser.newContext({ deviceScaleFactor: 1, viewport: { width: 1440, height: 900 } });
+      await context.addInitScript((t) => { localStorage.setItem('theme', t); localStorage.setItem('sun-city', 'nh'); }, theme);
+      const page = await context.newPage();
+      await page.clock.setFixedTime(new Date(iso));
+      await page.goto(base + '/', { waitUntil: 'networkidle' });
+      await waitForCanvases(page);
+      const canvas = page.locator('[data-sky] canvas');
+      await canvas.screenshot({ path: `${OUT}sky-${name}-${theme}.png` });
+      const state = skyState(CITIES.nh, new Date(iso)), box = await canvas.boundingBox();
+      for (const [body, r] of [['sun', SUN_R], ['moon', MOON_R]]) {
+        if (state[body].elev <= (body === 'sun' ? -0.83 : 0.125)) continue;
+        const [x, y] = project(state[body], r);
+        await page.mouse.move(box.x + x * SCALE, box.y + y * SCALE);
+        await sleep(500);
+        const caption = (await page.locator('.sky-caption').textContent()).trim();
+        const want = body === 'sun' ? /^\d+:\d\d [ap]m\. Sun \d+° up/ : /^\d+:\d\d [ap]m\. Moon \d+° up, (waxing|waning), \d+% lit\.$/;
+        if (!want.test(caption)) failures.push(`sky ${name} ${theme}: hovering the ${body} gives "${caption}"`);
+        await page.locator('.tile.now').screenshot({ path: `${OUT}sky-${name}-${theme}-hover-${body}.png` });
+      }
+      await context.close();
+    }
 }
 
 // The music page's player. It needs YouTube, so if YouTube can't be reached this is a warning, not a failure.
@@ -297,9 +363,11 @@ try {
   await probe.close();
   const pages = [
     { key: 'home', path: '/' },
+    { key: 'reads', path: '/reads/' },
+    { key: 'papers', path: '/papers/' },
     ...(postHref ? [{ key: 'post', path: postHref }] : []),
-    { key: 'projects', path: '/projects/' },
     { key: 'music', path: '/music/' },
+    { key: 'projects', path: '/projects/' },
   ];
   if (!postHref) failures.push('No post found on /posts/. Build with SHOW_DRAFTS=1 to include drafts.');
 
@@ -326,8 +394,10 @@ try {
           innerHeight, innerWidth,
         }));
         if (m.theme !== theme) failures.push(`${where}: data-theme is ${m.theme}`);
-        if (key === 'home' && ONE_SCREEN.includes(size) && m.scrollHeight > m.innerHeight)
-          failures.push(`${where}: scrolls vertically (${m.scrollHeight} > ${m.innerHeight})`);
+        if (vp.width === 1440) {
+          const sides = await page.evaluate(() => { const r = document.querySelector('.frame').getBoundingClientRect(); return [r.left, document.documentElement.clientWidth - r.right]; });
+          if (Math.abs(sides[0] - sides[1]) > 1) failures.push(`${where}: margins outside the frame are ${sides[0]}px and ${sides[1]}px`);
+        }
         if (m.scrollWidth > m.innerWidth) failures.push(`${where}: scrolls sideways (${m.scrollWidth} > ${m.innerWidth})`);
         for (const f of await page.evaluate(contrastFailures)) failures.push(`${where}: contrast ${f}`);
         for (const f of await page.evaluate(ditherFailures, theme)) failures.push(`${where}: dither ${f}`);
@@ -339,6 +409,8 @@ try {
   }
 
   await motionChecks(base, failures);
+  await tocChecks(base, failures);
+  await skyChecks(base, failures);
 
   await playerChecks(base, failures);
 

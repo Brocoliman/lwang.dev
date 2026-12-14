@@ -1,0 +1,24 @@
+---
+// The footer at the end of the content column on every page: name and year on the left,
+// the outside links and the email address on the right.
+import { site } from '../site';
+const year = new Date().getFullYear();
+---
+<footer class="site-foot">
+  <p class="who"><b>{site.name}</b> <span>© {year}</span></p>
+  <p class="elsewhere">
+    {site.links.map((l) => <a href={l.url}>{l.label}</a>)}
+    <span>{site.email}</span>
+    <a href={site.oldPortfolio}>High school portfolio</a>
+  </p>
+</footer>
+
+<style>
+  .site-foot {
+    margin-top: 64px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 24px;
+    font-size: var(--text-small); color: var(--muted);
+  }
+  p { margin: 0; display: flex; flex-wrap: wrap; gap: 4px 16px; align-items: baseline; }
+  .who b { color: var(--ink); }
+  a { color: var(--muted); }
+</style>

@@ -1,7 +1,10 @@
 ---
+// A post (DESIGN.md, "Reading pages"): the text in the 660px column, the date in the 280px margin,
+// and at 1100px and wider each footnote in the margin beside the line that references it.
 import Page from '../../layouts/Page.astro';
 import { getCollection, render } from 'astro:content';
 import { visible, fmtDate } from '../../site';
+import { sectionLengths } from '../../lib/toc';
 
 export async function getStaticPaths() {
   const posts = await getCollection('posts', visible);
@@ -10,23 +13,77 @@ export async function getStaticPaths() {
 
 const { post } = Astro.props;
 const { Content, headings } = await render(post);
-const sections = headings.filter((h) => h.depth === 2);
+const lengths = sectionLengths(post.body ?? '');
+// The footnotes' own "Footnotes" heading isn't a section.
+const toc = headings.filter((h) => h.depth === 2 && h.slug !== 'footnote-label').map((h, i) => ({ id: h.slug, title: h.text, length: lengths[i] ?? 0 }));
 const { date, written } = post.data;
 ---
-<Page title={post.data.title} description={post.data.summary}>
-  <nav slot="aside" class="toc" aria-label="On this page">
-    <a href="/posts/">All posts</a>
-    {sections.length > 0 && (
-      <ul>{sections.map((h) => <li><a href={`#${h.slug}`}>{h.text}</a></li>)}</ul>
-    )}
-  </nav>
-  <p class="lede">
-    {written ? `Written ${fmtDate(written)}, edited ${fmtDate(date)}.` : fmtDate(date)}
-  </p>
-  <article class="prose"><Content /></article>
+<Page reading toc={toc} title={post.data.title} description={post.data.summary}>
+  <div class="post">
+    <article class="prose" data-post><Content /></article>
+    <aside class="post-margin" data-margin>
+      <p class="dates">
+        {written ? <>Written {fmtDate(written)}<br />Edited {fmtDate(date)}</> : fmtDate(date)}
+      </p>
+    </aside>
+  </div>
 </Page>
 
 <style>
-  .toc { position: sticky; top: var(--pad); display: grid; gap: 1.25rem; padding-top: 0.35rem; }
-  .toc ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; }
+  .post { display: grid; grid-template-columns: minmax(0, 660px); }
+  .post-margin { order: -1; margin-bottom: 24px; }
+  .dates { margin: 0; color: var(--muted); font-size: var(--text-small); }
+  .post-margin :global(.sidenote) { display: none; }
+
+  @media (min-width: 1100px) {
+    .post { grid-template-columns: 660px 280px; column-gap: 40px; align-items: start; }
+    .post-margin { order: 0; position: relative; align-self: stretch; margin: 0; }
+    .post-margin :global(.sidenote) {
+      display: block; position: absolute; left: 0; right: 0;
+      font-size: var(--text-small); line-height: 1.5; color: var(--muted);
+    }
+    .post-margin :global(.sidenote p) { margin: 0; }
+    .post-margin :global(.sidenote .num) { color: var(--ink); margin-right: 0.5em; }
+    /* With sidenotes in place, the footnotes at the end would repeat them. */
+    .post :global(.prose.has-sidenotes .footnotes) { display: none; }
+  }
 </style>
+
+<script>
+  // At 1100px and wider, copy each footnote into the margin, level with the line that references it,
+  // pushed down if the one above would overlap. Without JS, or narrower, footnotes stay at the end.
+  const article = document.querySelector<HTMLElement>('[data-post]');
+  const margin = document.querySelector<HTMLElement>('[data-margin]');
+  const wide = matchMedia('(min-width: 1100px)');
+
+  function layout() {
+    if (!article || !margin) return;
+    margin.querySelectorAll('.sidenote').forEach((n) => n.remove());
+    const refs = [...article.querySelectorAll<HTMLAnchorElement>('a[data-footnote-ref]')];
+    article.classList.toggle('has-sidenotes', wide.matches && refs.length > 0);
+    if (!wide.matches) return;
+    const top0 = margin.getBoundingClientRect().top;
+    let floor = margin.querySelector('.dates')!.getBoundingClientRect().bottom - top0 + 16;
+    for (const ref of refs) {
+      const note = document.getElementById(decodeURIComponent(ref.hash.slice(1)));
+      if (!note) continue;
+      const side = document.createElement('div');
+      side.className = 'sidenote';
+      side.innerHTML = note.innerHTML;
+      side.querySelectorAll('[data-footnote-backref]').forEach((b) => b.remove());
+      const num = document.createElement('span');
+      num.className = 'num';
+      num.textContent = ref.textContent ?? '';
+      (side.firstElementChild ?? side).prepend(num);
+      margin.append(side);
+      const top = Math.max(ref.getBoundingClientRect().top - top0, floor);
+      side.style.top = `${top}px`;
+      floor = top + side.offsetHeight + 12;
+    }
+  }
+
+  layout();
+  wide.addEventListener('change', layout);
+  document.fonts.ready.then(layout);
+  if (article) new ResizeObserver(layout).observe(article);
+</script>

@@ -6,8 +6,8 @@ A neutral, quiet interface. Character comes from 1-bit dithered images, with a l
 - Neutral greys only in the interface. No tinted backgrounds, gradients, shadows or rounded corners.
 - One typeface: Atkinson Hyperlegible Mono, for everything, including long-form prose. Small, calm sizes.
 - Images are 1-bit dithers, shown at exact pixel scale. Each image may carry one spot color, in its brightest areas only.
-- One interaction color (accent), used for hover underlines and focus rings. It is never used for text or fills.
-- No motion except what answers an action (hover, focus, a click). The sun's once-a-minute update is a redraw, not an animation. See "Motion".
+- One interaction color (accent), used for hover underlines, focus rings and the current row of the dot table of contents. It is never used for text or fills.
+- No motion except what answers an action (hover, focus, a click). The sky's once-a-minute update is a redraw, not an animation. See "Motion".
 
 ## Tokens
 | Token | Dark (default) | Light | Use |
@@ -17,7 +17,8 @@ A neutral, quiet interface. Character comes from 1-bit dithered images, with a l
 | --panel-hover | #262626 | #ebebe8 | A homepage tile under the pointer |
 | --ink | #d6d6d2 | #181818 | Text, image dots |
 | --muted | #8f8f8a | #5e5e5a | Dates, meta, captions |
-| --accent | #f0b44c | #8a5a00 | Hover underline, focus ring |
+| --accent | #f0b44c | #8a5a00 | Hover underline, focus ring, current table-of-contents row |
+| --quote | #b4b4af | #4f4f4b | Blockquote text (8.6:1 and 6.7:1 on --bg) |
 
 Spot colors are used only inside dithered images and are baked in by the script. They are not CSS tokens.
 
@@ -29,42 +30,63 @@ Spot colors are used only inside dithered images and are baked in by the script.
 
 Pick a spot color per image, to suit the picture. Keep a rough balance across any one page so no color dominates.
 
-Type (keep the existing --measure 40rem and --pad):
+Type (--measure is 660px, the text column):
 - --font-ui: "Atkinson Hyperlegible Mono", ui-monospace, monospace
 - --text-small: 0.8125rem (13px): dates, meta, captions
 - --text-ui: 0.875rem (14px): body of the interface, tile items, nav
 - --text-name: 0.9375rem (15px): site name, prose h2
 - --text-prose: 0.9375rem (15px), line-height 1.65: post bodies, project summaries, and Reads and Paper notes takes
 - --text-title: 1.5rem (24px), line-height 1.25: page titles
+- 17px (1.0625rem): entry titles on Reads and Paper notes
 
 Bold (700) marks item titles and headings. Everything else is 400. No uppercase labels, and no letter-spacing declarations anywhere.
 
 ## Layout
-- Homepage: one screen on desktop (checked at 1280×720 and 1440×900).
-  - Four columns: 260px, then three equal 1fr columns. Three rows: auto, minmax(0, 1fr), auto.
-  - Tiles are --panel blocks separated by a 10px gap of --bg. There are no borders or hairlines, except the theme toggle's frame.
-  - Now takes column 1 across all rows: the live sun (see "Motion"), then the lines in `site.now`, the first of which is "First-year at Yale studying computer science and math."
-  - Row 1: Projects across columns 2–3, Elsewhere in column 4.
-  - Row 2: Paper notes, Posts and Reads, one column each. The Paper notes heading links to /papers/.
+### Frame (every page)
+- One centered block, 1220px at most, with 56px of padding above and below. On a 1440px screen the margins on both sides are equal (110px). The page itself keeps --pad at its sides, so narrower screens never touch the edge.
+- Columns: a 200px sidebar, a 40px gap, then the content column (980px at full width).
+- The sidebar sticks to the top (position: sticky; top: 56px; height: calc(100vh − 112px)). Top to bottom:
+  - "Lucas Wang", bold, linking home.
+  - The nav, one per line: Projects, Paper notes, Reads, Posts, Music. The current section is bold, with aria-current="page".
+  - On Reads, Paper notes and post pages, the dot table of contents, nested under the current section.
+  - The theme toggle, pinned at the bottom: a small framed button with a 1px solid --muted border (the only border on the site, besides the draft tag's dashed outline), square corners, 2px 10px padding, --text-small, --muted text. Its label names the theme it switches to ("Light" or "Dark"), with aria-label "Switch to light theme" or "Switch to dark theme". On hover and focus it previews that theme: from dark it fills #e8e8e5 with #181818 text; from light it fills #171717 with #d6d6d2 text. The focus ring still applies.
+- The footer ends the content column on every page, 64px below the content, at --text-small in --muted: "Lucas Wang" (bold, ink) and "© {year}" on the left; on the right GitHub, X and LinkedIn from `site.links`, the email address as text, and "High school portfolio" from `site.oldPortfolio`. Its links are --muted and underline on hover.
+- Below 900px wide the sidebar becomes a bar at the top: the name on the left, the toggle on the right, the nav wrapping on the line below. The table of contents is hidden.
+
+### Homepage
+- The content column, 980px. Grid: 250px then three equal columns, 10px gaps, every row sized to its content; tiles in the same row stretch to equal height. The page is as tall as its content and scrolls like any other.
+- Tiles are --panel blocks separated by the 10px gap of --bg. No borders or hairlines. Tile padding is 18px. Each tile has a bold heading that links to its page (Now has no page, so its heading is plain), then its items: a bold title plus a muted meta line.
+- Placement:
+  - Now: column 1, rows 1–3. The live sky (see "Motion"), the city switch, then the lines in `site.now`, the first of which is "First-year at Yale studying computer science and math."
+  - Row 1: Projects across columns 2–3, with the Publications link at the right of its heading; Working to in column 4.
+  - Row 2: Paper notes, Posts and Reads, one column each, up to 3 items each, newest first.
   - Row 3: Music across columns 2–4.
-  - Tile padding is 18px. Each tile has a bold heading that links to its page (Now and Elsewhere have no page, so their headings are plain), then its items: a bold title plus a muted meta line.
-  - Row-2 tiles list up to 3 items, newest first. Row 2 takes whatever height is left, and an item that doesn't fit is dropped whole. Never show part of an item.
-  - Projects shows its items in 3 columns, each with a dithered thumbnail above the text. Every project thumbnail is 88×88. Thumbnail and title are one link, so hovering either develops the image; only the title underlines.
-  - Elsewhere is a vertical list of the outside links: GitHub, X, LinkedIn, Email, High school portfolio. They appear nowhere else on the homepage. Only Email has a muted line under it: the address itself, as text.
-  - Music: the heading, then the music-wave image directly below it, then the items to the right of the image, starting right after it and following each other. Nothing is pushed to the far right.
-  - Music items, all from src/music.ts: each composition with its scoring ("For orchestra"); "Inspirations", whose muted line lists `composers`, as many whole names as fit on one line; and "Working to", whose muted line "<title>, <artist>" links to the player on the music page (/music/#working-to), with the 1px muted underline at rest. The homepage has no player; it would not fit one screen.
-  - Below 900px wide, tiles stack in the order Now, Projects, Elsewhere, Paper notes, Posts, Reads, Music, and project thumbnails sit to the left of their text.
-- Header, on every page: only the site name (bold), then nav links and the theme toggle, right-aligned. It wraps on phones.
-  - The theme toggle is a small framed button, set 24px further from the nav than the nav links are from each other. It has a 1px solid --muted border, square corners, 2px 10px padding, --text-small, and --muted text.
-  - Its label names the theme it switches to ("Light" or "Dark"), with aria-label "Switch to light theme" or "Switch to dark theme".
-  - On hover and focus it previews that theme: from dark it fills #e8e8e5 with #181818 text; from light it fills #171717 with #d6d6d2 text. The focus ring still applies.
-- Inner pages: one column of 40rem.
-  - On post pages at 1100px and wider, a 260px left column holds an "All posts" link and links to the post's h2 sections. Below that width, it disappears.
-  - A page's lede (the muted line under its title) is optional: Posts and Music have one; Projects and Paper notes don't.
-  - Draft Reads and Paper notes entries with no take show only the Draft tag, no placeholder.
-  - Page titles use --text-title in the Mono face. Prose uses --text-prose, and its h2s use --text-name, bold.
-  - Code blocks sit on --panel at --text-small.
+- Projects shows its items in 3 columns, each with a dithered thumbnail above the text. Every project thumbnail is 88×88. Thumbnail and title are one link, so hovering either develops the image; only the title underlines.
+- Working to: the heading "Working to", the music-wave image, then the track's title (bold) and artist (muted), all one link to the music page's player (/music/#working-to). The image is 192px wide so it fits the column at exact 2× scale.
+- Music: Wanderer's Chronicles with its scoring ("For orchestra"), and "Inspirations", whose muted line lists `composers`, as many whole names as fit on one line.
+- The four-column grid needs a window at least 1260px wide (so the Working to column fits its image). Narrower, tiles stack in the order Now, Projects, Working to, Paper notes, Posts, Reads, Music, and project thumbnails sit to the left of their text.
+
+### Reading pages: Reads, Paper notes, posts
+- The content column becomes two columns: 660px of text, a 40px gap, and a 280px margin.
+- The page title at --text-title, bold; the lede, if any, muted under it; then 64px before the first entry.
+- Reads and Paper notes: each entry is one grid row, with an id anchor.
+  - Text column: the title, bold at 17px, then the take.
+  - Margin, aligned to the top of the title: the author (ink, 14px), "Read {Mon D, YYYY}" (muted, 13px), and the source's domain (its hostname without "www."), muted and underlined, linking to the source.
+  - 64px between entries. No dividers.
+  - Draft entries with no take show only the Draft tag, no placeholder.
+- Posts: the text column holds the post; the margin holds the date at the top ("Written …" and "Edited …" when there are both). At 1100px and wider, each footnote is shown in the margin level with the line that references it (pushed down if it would overlap the one above), and the list at the end is hidden. Narrower, or without JS, footnotes stay at the end.
+- Below 1100px the margin folds into the text column: an entry's margin lines become one muted line under its title, separated by commas, and a post's date sits above its text.
+- Blockquotes keep the mono face with no italics, indented 22px, in --quote.
+- Other inner pages (Projects, Posts list, Music) are one 660px column. A page's lede is optional: Reads, Posts and Music have one; Projects and Paper notes don't.
+- Prose uses --text-prose; its h2s use --text-name, bold. Code blocks sit on --panel at --text-small.
 - Drafts are marked with a muted, dashed 1px outline and the word "Draft" in muted. Never use the accent or a spot color for drafts.
+
+### Dot table of contents
+- In the sidebar on Reads and Paper notes (one row per entry) and on a post (one row per h2; the footnotes' own heading is left out).
+- A row is a link to the entry's anchor, with aria-label set to its title. It is drawn as a 3px-tall row of --muted dots on a 5px pitch (a repeating radial-gradient; the one gradient on the site).
+- Each row's width is proportional to its entry's or section's text length: 16px at least, 140px for the longest.
+- As the page scrolls, the row for the entry at the middle of the viewport turns --accent (aria-current="location"). An IntersectionObserver watches the entries; no scroll listeners.
+- On hover or focus anywhere in the table, the rows shrink to 28px and each shows its title at --text-small, cut off with an ellipsis at the sidebar's width: the current one bold and ink, the others muted. With reduced motion, this happens without a transition.
 
 ## Links and focus
 - Links are --ink with no underline. On hover they get an underline: text-decoration-color var(--accent), 2px thick, 3px offset.
@@ -114,11 +136,14 @@ Every behavior here follows docs/motion-prototype.html, which is the reference. 
   - Spot pixels appear only once exposure is above 0.97, so the color arrives last.
   - In the light theme the inverted rule from "Dithering" applies, at the same exposure.
 - The ModelLabs torus is raymarched live at 88×88 and dithered every frame. It spins only while hovered (1.4 rad/s), and its frame loop stops on leave. At rest no requestAnimationFrame loop runs anywhere on the page.
-- The sun, in the Now tile (src/lib/sun.js, src/components/Sun.astro):
-  - Procedural hills and the sun at its real position for the current time, from the solar formula in `sunPos`. Azimuth maps across the frame with due south at the center; elevation maps up from a horizon at 56% of the height. 105×75 pixels at scale 2, Floyd–Steinberg; the sun's disc is the amber spot.
-  - Under the picture: "Sun in" then two buttons, "New Haven" and "Bay Area" (aria-pressed), with a muted "|" between. New Haven is the default; the choice is remembered in localStorage.
-  - Switching cities slides the sun to its new position over 700ms, the short way round in azimuth.
-  - On hover or focus of the picture, amber dots scatter around the sun, denser closer in (no solid ring), and a muted caption appears in the city's time zone: "26° above the horizon at 1:23 pm, sets at 4:52 pm" or "Below the horizon at 9:10 pm, rises at 7:09 am". Two lines are reserved for it so the tile doesn't move.
+- The sky, in the Now tile (src/lib/sky.js, src/components/Sky.astro):
+  - Procedural hills, the sun and the moon at their real positions for the current time. The sun comes from the solar formula in `sunPos`; the moon from the low-precision lunar formula in `moonPos` (good to about a degree). Both are projected the same way: azimuth across the frame with due south at the center, elevation up from a horizon at 56% of the height, each body kept inside the frame. 105×75 pixels at scale 2, Floyd–Steinberg.
+  - Each body is drawn whenever it is above the horizon, day or night, and the hills cover it near the horizon.
+  - The sun is a disc of radius H×0.13 in the amber spot.
+  - The moon is a disc of radius H×0.11. Its phase comes from its elongation from the sun: lit on the right while waxing, on the left while waning. The lit part is solid cyan; the dark side is sparse ink dots (gray 0.2), so the whole disc reads. In the light theme the dots use the light ink and the cyan its light variant.
+  - Under the picture, the city label is just two buttons, "New Haven" and "Bay Area" (aria-pressed), with a muted "|" between. New Haven is the default; the choice is remembered in localStorage. Switching cities slides both bodies over 700ms, the short way round in azimuth.
+  - Hovering lights only the body nearest the pointer, so the two glows never pile up: amber dots scatter around the sun, or cyan dots around the moon, denser closer in (no solid ring). Moving between them switches which is lit. Keyboard focus lights the sun if it's up, otherwise the moon. A body that's down is never lit.
+  - A muted caption, about the lit body only, in the city's time zone: "2:01 pm. Sun 23° up, sets 4:52 pm." or "Sun down, rises 7:11 am."; "5:00 pm. Moon 36° up, waxing, 28% lit." or "Moon down, rises 9:40 pm." When neither body is up, it gives both "down" lines. Two lines are reserved for it so the tile doesn't move.
   - At night the sky darkens and a few fixed stars appear.
   - It redraws once a minute while the page is open, on a timer.
   - Without JS it is the static now-hills image, and the city buttons stay hidden.
