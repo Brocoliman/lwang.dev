@@ -1,8 +1,6 @@
 @import '@fontsource/atkinson-hyperlegible-mono/400.css';
+@import '@fontsource/atkinson-hyperlegible-mono/400-italic.css';
 @import '@fontsource/atkinson-hyperlegible-mono/700.css';
-@import '@fontsource/atkinson-hyperlegible-next/400.css';
-@import '@fontsource/atkinson-hyperlegible-next/400-italic.css';
-@import '@fontsource/atkinson-hyperlegible-next/700.css';
 
 /* Tokens from DESIGN.md. Dark is the default; the toggle sets data-theme on <html>.
    If --ink changes, change INK in scripts/dither.mjs too. */
@@ -17,11 +15,10 @@
   --flip-ink: #181818;
 
   --font-ui: 'Atkinson Hyperlegible Mono', ui-monospace, monospace;
-  --font-prose: 'Atkinson Hyperlegible Next', system-ui, sans-serif;
   --text-small: 0.8125rem;
   --text-ui: 0.875rem;
   --text-name: 0.9375rem;
-  --text-prose: 1.0625rem;
+  --text-prose: 0.9375rem;
   --text-title: 1.5rem;
   --measure: 40rem;
   --pad: clamp(1rem, 2.4vw, 1.75rem);
@@ -118,7 +115,7 @@ img { max-width: 100%; height: auto; display: block; }
 .entry h3 { font-size: var(--text-ui); }
 .entry .meta { color: var(--muted); font-size: var(--text-small); margin: 0.15rem 0 0.6rem; }
 .entry .body {
-  font-family: var(--font-prose); font-size: var(--text-prose); line-height: 1.65;
+  font-size: var(--text-prose); line-height: 1.65;
 }
 .entry h3 + .body { margin-top: 0.4rem; }
 .entry .body > :last-child { margin-bottom: 0; }
@@ -132,14 +129,14 @@ img { max-width: 100%; height: auto; display: block; }
 .placeholder { color: var(--muted); font-style: italic; }
 
 .prose {
-  font-family: var(--font-prose); font-size: var(--text-prose); line-height: 1.65;
+  font-size: var(--text-prose); line-height: 1.65;
   max-width: var(--measure);
 }
-.prose h2 { font-family: var(--font-ui); font-size: var(--text-name); margin: 2.25rem 0 0.75rem; }
+.prose h2 { font-size: var(--text-name); margin: 2.25rem 0 0.75rem; }
 .prose a, .entry .body a { text-decoration: underline; text-decoration-color: var(--muted); text-decoration-thickness: 1px; text-underline-offset: 3px; }
 .prose a:hover, .entry .body a:hover { text-decoration-color: var(--accent); text-decoration-thickness: 2px; }
 .prose blockquote { margin: 1.25rem 0; padding-left: 1rem; color: var(--muted); font-style: italic; }
-.prose code { font-family: var(--font-ui); font-size: 0.9em; }
+.prose code { font-size: 0.9em; }
 .prose pre {
   background: var(--panel); font-size: var(--text-small); padding: 1rem; overflow-x: auto;
 }

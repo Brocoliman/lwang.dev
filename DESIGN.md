@@ -4,7 +4,7 @@ A neutral, quiet interface. Character comes from 1-bit dithered images, with a l
 
 ## Principles
 - Neutral greys only in the interface. No tinted backgrounds, gradients, shadows or rounded corners.
-- One type family: Atkinson Hyperlegible Mono for the interface, headings and lists, and Atkinson Hyperlegible Next for long-form prose. Small, calm sizes.
+- One typeface: Atkinson Hyperlegible Mono, for everything, including long-form prose. Small, calm sizes.
 - Images are 1-bit dithers, shown at exact pixel scale. Each image may carry one spot color, in its brightest areas only.
 - One interaction color (accent), used for hover underlines and focus rings. It is never used for text or fills.
 - No motion except what answers an action.
@@ -30,11 +30,10 @@ Pick a spot color per image, to suit the picture. Keep a rough balance across an
 
 Type (keep the existing --measure 40rem and --pad):
 - --font-ui: "Atkinson Hyperlegible Mono", ui-monospace, monospace
-- --font-prose: "Atkinson Hyperlegible Next", system-ui, sans-serif
 - --text-small: 0.8125rem (13px): dates, meta, captions
 - --text-ui: 0.875rem (14px): body of the interface, tile items, nav
-- --text-name: 0.9375rem (15px): site name, prose h2, and the Now tile's lines (set in --font-prose, line-height 1.5, because they are sentences; the "Now" heading stays Mono)
-- --text-prose: 1.0625rem (17px), line-height 1.65: post bodies and project summaries
+- --text-name: 0.9375rem (15px): site name, prose h2
+- --text-prose: 0.9375rem (15px), line-height 1.65: post bodies, project summaries, and Reads and Paper notes takes
 - --text-title: 1.5rem (24px), line-height 1.25: page titles
 
 Bold (700) marks item titles and headings. Everything else is 400. No uppercase labels, and no letter-spacing declarations anywhere.
@@ -59,7 +58,7 @@ Bold (700) marks item titles and headings. Everything else is 400. No uppercase 
   - On hover and focus it previews that theme: from dark it fills #e8e8e5 with #181818 text; from light it fills #171717 with #d6d6d2 text. The focus ring still applies.
 - Inner pages: one column of 40rem.
   - On post pages at 1100px and wider, a 260px left column holds an "All posts" link and links to the post's h2 sections. Below that width, it disappears.
-  - Page titles use --text-title in the Mono face. Prose uses --font-prose at --text-prose, and its h2s use the Mono face at --text-name, bold.
+  - Page titles use --text-title in the Mono face. Prose uses --text-prose, and its h2s use --text-name, bold.
   - Code blocks sit on --panel at --text-small.
 - Drafts are marked with a muted, dashed 1px outline and the word "Draft" in muted. Never use the accent or a spot color for drafts.
 
