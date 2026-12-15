@@ -89,12 +89,13 @@ Bold (700) is for headings only: page titles, section headings, tile headings, t
 
 ### Section headings
 - Every h2 on an inner page (`.page h2` in global.css), including a post's headings and the Reads and Paper notes titles, has a dot row directly above it, drawn like a table-of-contents row.
+- On Projects, each main project's name is its section heading: an h2 at 17px, regular weight in ink, like a Reads title, with its years directly under it. Publications and Earlier are ordinary section headings; the Earlier projects stay items.
 - The row's width is proportional to the section's text length: 24px at least, 140px for the page's longest section (`headingDots` in src/lib/toc.ts). It is set as --dots on the heading; a post's Markdown headings get theirs from a small style block on the page, keyed by id.
 - 56px above the dot row, 10px between it and the heading, 16px below the heading. Section headings are 15px bold.
 - Drafts are marked with a muted, dashed 1px outline and the word "Draft" in muted. Never use the accent or a spot color for drafts.
 
 ### Dot table of contents
-- In the sidebar on any inner page with two or more sections: Reads and Paper notes (one row per entry), a post (one row per h2; the footnotes' own heading is left out), Music (one per section) and Projects (Publications and Earlier).
+- In the sidebar on any inner page with two or more sections: Reads and Paper notes (one row per entry), a post (one row per h2; the footnotes' own heading is left out), Music (one per section) and Projects (Publications, one per main project, then Earlier).
 - A row is a link to the entry's anchor, with aria-label set to its title. It is drawn as a 3px-tall row of --muted dots on a 5px pitch (a repeating radial-gradient; the one gradient on the site).
 - Each row's width is proportional to its entry's or section's text length: 16px at least, 140px for the longest.
 - As the page scrolls, the row for the entry at the middle of the viewport turns --accent (aria-current="location"). An IntersectionObserver watches the entries; no scroll listeners.
