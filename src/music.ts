@@ -11,6 +11,8 @@ export const queue = [
   { title: '에덴', artist: '낮달', url: 'https://youtu.be/OPyGdmedaWE' },
   { title: 'Best Drum & Bass Mix 2020', artist: 'MrMoMMusic', url: 'https://youtu.be/7j4WQ5qOBZY' },
   { title: 'The Journey', artist: 'SuicideSheeep', url: 'https://youtu.be/R8MWKsheHxk' },
+  { title: 'Rêve', artist: 'Vangelis', url: 'https://youtu.be/PGl3041zhAU?si=MMhXRuS6MuUaiK-n' },
+  { title: 'Blade Runner Blues', artist: 'Vangelis', url: 'https://youtu.be/RScZrvTebeA?si=JvrKwUY_-ovif92K' },
 ];
 
 export const music = {
