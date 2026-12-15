@@ -28,13 +28,15 @@ import Dither from './Dither.astro';
 <script>
   import { CITIES, W, H, SCALE, skyState, describeSky, renderSky, nearestBody, isUp } from '../lib/sky.js';
   import { tween, ease, currentTheme, onThemeChange } from '../lib/motion.js';
+  import { onPage } from '../lib/page.js';
 
   type City = keyof typeof CITIES;
   type Body = 'sun' | 'moon';
   const KEY = 'sun-city';
-  const root = document.querySelector<HTMLElement>('[data-sky]');
 
-  if (root) {
+  onPage((cleanup) => {
+    const root = document.querySelector<HTMLElement>('[data-sky]');
+    if (!root) return;
     const frame = root.querySelector<HTMLElement>('.sky-frame')!;
     const cities = root.querySelector<HTMLElement>('.sky-cities')!;
     const caption = root.querySelector<HTMLElement>('.sky-caption')!;
@@ -115,16 +117,17 @@ import Dither from './Dither.astro';
 
     for (const b of buttons) b.addEventListener('click', () => setCity(b.dataset.city as City));
     for (const b of buttons) b.setAttribute('aria-pressed', String(b.dataset.city === city));
-    onThemeChange(draw);
+    cleanup(onThemeChange(draw));
     // Once a minute, move both bodies to now. A timer, not a frame loop.
-    setInterval(() => {
+    const tick = setInterval(() => {
       state = skyState(CITIES[city]);
       if (lit && !isUp(state, lit)) lit = null;
       draw(); describe();
     }, 60000);
+    cleanup(() => { clearInterval(tick); stopSlide(); stopGlow(); });
 
     label(); draw();
     frame.replaceChildren(canvas);
     cities.hidden = false;
-  }
+  });
 </script>

@@ -84,8 +84,32 @@ canvas.dither { display: block; }
   clip: rect(0 0 0 0); white-space: nowrap;
 }
 
+/* The framed button: the theme toggle and the player's Previous and Next. A 1px --muted frame, square corners.
+   On hover and focus it previews the other theme's colors. */
+.framed {
+  padding: 2px 10px; border: 1px solid var(--muted); border-radius: 0;
+  font: inherit; font-size: var(--text-small); line-height: 1.5;
+  color: var(--muted); background: none; cursor: pointer;
+}
+.framed:hover, .framed:focus-visible { background: var(--flip-bg); color: var(--flip-ink); }
+
+/* Section headings on inner pages: 15px bold, with a dot row 10px above sized by the section's length
+   (--dots, set where the heading is written; 24px to 140px). 56px above the dots, 16px below the heading.
+   The dots are drawn like the table of contents' rows in Sidebar.astro. */
+.page h2 { font-size: var(--text-name); margin: 56px 0 16px; }
+.page h2::before {
+  content: ''; display: block; width: var(--dots, 24px); max-width: 100%; margin-bottom: 10px;
+  height: 3px;
+  background-image: radial-gradient(circle at 1.5px 1.5px, var(--muted) 1.25px, transparent 1.5px);
+  background-size: 5px 3px; background-repeat: repeat-x;
+}
+/* A heading with a link at its right (Publications and Google Scholar). */
+.section-head { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; margin: 56px 0 16px; }
+.section-head h2 { margin: 0; }
+
 .entries { list-style: none; padding: 0; margin: 0; display: grid; gap: 2rem; }
-.entry h3 { font-size: var(--text-ui); }
+/* Item titles are regular weight in ink; bold is for headings only. */
+.entry h3 { font-size: var(--text-ui); font-weight: 400; }
 .entry .meta { color: var(--muted); font-size: var(--text-small); margin: 0.15rem 0 0.6rem; }
 .entry .body {
   font-size: var(--text-prose); line-height: 1.65;
@@ -106,7 +130,6 @@ canvas.dither { display: block; }
 .prose {
   font-size: var(--text-prose); line-height: 1.65;
 }
-.prose h2 { font-size: var(--text-name); margin: 2.25rem 0 0.75rem; }
 .prose a, .entry .body a { text-decoration: underline; text-decoration-color: var(--muted); text-decoration-thickness: 1px; text-underline-offset: 3px; }
 .prose a:hover, .entry .body a:hover { text-decoration-color: var(--accent); text-decoration-thickness: 2px; }
 .prose blockquote, .entry .body blockquote { margin: 1.25rem 0; padding-left: 22px; color: var(--quote); font-style: normal; }

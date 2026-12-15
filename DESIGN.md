@@ -6,18 +6,18 @@ A neutral, quiet interface. Character comes from 1-bit dithered images, with a l
 - Neutral greys only in the interface. No tinted backgrounds, gradients, shadows or rounded corners.
 - One typeface: Atkinson Hyperlegible Mono, for everything, including long-form prose. Small, calm sizes.
 - Images are 1-bit dithers, shown at exact pixel scale. Each image may carry one spot color, in its brightest areas only.
-- One interaction color (accent), used for hover underlines, focus rings and the current row of the dot table of contents. It is never used for text or fills.
-- No motion except what answers an action (hover, focus, a click). The sky's once-a-minute update is a redraw, not an animation. See "Motion".
+- One interaction color (accent), used for hover underlines, focus rings, the current row of the dot table of contents and the filled ring of the track the player has loaded. It is never used for text.
+- No motion except what answers an action (hover, focus, a click, playing a track). The sky's once-a-minute update is a redraw, not an animation. See "Motion".
 
 ## Tokens
 | Token | Dark (default) | Light | Use |
 |---|---|---|---|
 | --bg | #171717 | #e8e8e5 | Page background |
 | --panel | #202020 | #f4f4f2 | Tiles, code blocks |
-| --panel-hover | #262626 | #ebebe8 | A homepage tile under the pointer |
+| --panel-hover | #262626 | #ebebe8 | A homepage tile under the pointer; the player window |
 | --ink | #d6d6d2 | #181818 | Text, image dots |
 | --muted | #8f8f8a | #5e5e5a | Dates, meta, captions |
-| --accent | #f0b44c | #8a5a00 | Hover underline, focus ring, current table-of-contents row |
+| --accent | #f0b44c | #8a5a00 | Hover underline, focus ring, current table-of-contents row, the playing track's ring |
 | --quote | #b4b4af | #4f4f4b | Blockquote text (8.6:1 and 6.7:1 on --bg) |
 
 Spot colors are used only inside dithered images and are baked in by the script. They are not CSS tokens.
@@ -34,12 +34,12 @@ Type (--measure is 660px, the text column):
 - --font-ui: "Atkinson Hyperlegible Mono", ui-monospace, monospace
 - --text-small: 0.8125rem (13px): dates, meta, captions
 - --text-ui: 0.875rem (14px): body of the interface, tile items, nav
-- --text-name: 0.9375rem (15px): site name, prose h2
+- --text-name: 0.9375rem (15px): site name, section headings (h2) on inner pages
 - --text-prose: 0.9375rem (15px), line-height 1.65: post bodies, project summaries, and Reads and Paper notes takes
 - --text-title: 1.5rem (24px), line-height 1.25: page titles
 - 17px (1.0625rem): entry titles on Reads and Paper notes
 
-Bold (700) marks item titles and headings. Everything else is 400. No uppercase labels, and no letter-spacing declarations anywhere.
+Bold (700) is for headings only: page titles, section headings, tile headings, the site name, the current nav section and the current table-of-contents title. Item titles everywhere (homepage tiles, project names, Reads and Paper notes entries, posts lists, favorites, compositions) are regular weight in ink, with their meta in --muted. No uppercase labels, and no letter-spacing declarations anywhere.
 
 ## Layout
 ### Frame (every page)
@@ -48,21 +48,28 @@ Bold (700) marks item titles and headings. Everything else is 400. No uppercase 
 - The sidebar sticks to the top (position: sticky; top: 56px; height: calc(100vh − 112px)). Top to bottom:
   - "Lucas Wang", bold, linking home.
   - The nav, one per line: Projects, Paper notes, Reads, Posts, Music. The current section is bold, with aria-current="page".
-  - On Reads, Paper notes and post pages, the dot table of contents, nested under the current section.
-  - The theme toggle, pinned at the bottom: a small framed button with a 1px solid --muted border (the only border on the site, besides the draft tag's dashed outline), square corners, 2px 10px padding, --text-small, --muted text. Its label names the theme it switches to ("Light" or "Dark"), with aria-label "Switch to light theme" or "Switch to dark theme". On hover and focus it previews that theme: from dark it fills #e8e8e5 with #181818 text; from light it fills #171717 with #d6d6d2 text. The focus ring still applies.
-- The footer ends the content column on every page, 64px below the content, at --text-small in --muted: "Lucas Wang" (bold, ink) and "© {year}" on the left; on the right GitHub, X and LinkedIn from `site.links`, the email address as text, and "High school portfolio" from `site.oldPortfolio`. Its links are --muted and underline on hover.
-- Below 900px wide the sidebar becomes a bar at the top: the name on the left, the toggle on the right, the nav wrapping on the line below. The table of contents is hidden.
+  - On any inner page with two or more h2 sections, the dot table of contents, nested under the current section.
+  - Below the nav, 10px further down than the gap between nav rows: "CV" (to /cv) and "Google Scholar".
+  - The theme toggle, pinned at the bottom: a framed button (below). Its label names the theme it switches to ("Light" or "Dark"), with aria-label "Switch to light theme" or "Switch to dark theme".
+- The framed button (`.framed` in global.css), used by the theme toggle and the player's Previous and Next: a 1px solid --muted border (the only border on the site, besides the draft tag's dashed outline), square corners, 2px 10px padding, --text-small, --muted text. On hover and focus it previews the other theme: from dark it fills #e8e8e5 with #181818 text; from light it fills #171717 with #d6d6d2 text. The focus ring still applies.
+- The footer ends the content column on every page, 64px below the content, at --text-small in --muted: "Lucas Wang" (bold, ink) and "© {year}" on the left; on the right GitHub, X, LinkedIn and Google Scholar from `site.links`, CV, the email address as text, and "High school portfolio" from `site.oldPortfolio`. Its links are --muted and underline on hover.
+- Below 900px wide the sidebar becomes a bar at the top: the name on the left, the toggle on the right, the nav wrapping on the line below, then CV and Google Scholar. The table of contents is hidden.
+
+### Links out
+- `site.links` in src/site.ts: GitHub, X, LinkedIn, Google Scholar. `site.cv` is the CV on Google Drive.
+- /cv redirects to `site.cv` through Astro's `redirects` (astro.config.mjs, which repeats the URL), so lwang.dev/cv works on the static GitHub Pages build. Links to /cv carry data-astro-reload so the client router doesn't try to swap in the redirect page.
+- The Projects page has "Google Scholar" at the right of its Publications heading.
 
 ### Homepage
 - The content column, 980px. Grid: 250px then three equal columns, 10px gaps, every row sized to its content; tiles in the same row stretch to equal height. The page is as tall as its content and scrolls like any other.
-- Tiles are --panel blocks separated by the 10px gap of --bg. No borders or hairlines. Tile padding is 18px. Each tile has a bold heading that links to its page (Now has no page, so its heading is plain), then its items: a bold title plus a muted meta line.
+- Tiles are --panel blocks separated by the 10px gap of --bg. No borders or hairlines. Tile padding is 18px. Each tile has a bold heading that links to its page (Now has no page, so its heading is plain), then its items: a regular-weight title in ink plus a muted meta line.
 - Placement:
   - Now: column 1, rows 1–3. The live sky (see "Motion"), the city switch, then the lines in `site.now`, the first of which is "First-year at Yale studying computer science and math."
   - Row 1: Projects across columns 2–3, with the Publications link at the right of its heading; Working to in column 4.
   - Row 2: Paper notes, Posts and Reads, one column each, up to 3 items each, newest first.
   - Row 3: Music across columns 2–4.
 - Projects shows its items in 3 columns, each with a dithered thumbnail above the text. Every project thumbnail is 88×88. Thumbnail and title are one link, so hovering either develops the image; only the title underlines.
-- Working to: the heading "Working to", the music-wave image, then the track's title (bold) and artist (muted), all one link to the music page's player (/music/#working-to). The image is 192px wide so it fits the column at exact 2× scale.
+- Working to: the heading "Working to", the music-wave image, then the track's title (ink) and artist (muted), all one link. With JS a click plays `workingTo` in the pop-up player; without it the link goes to /music/#working-to. The image is 192px wide so it fits the column at exact 2× scale.
 - Music: Wanderer's Chronicles with its scoring ("For orchestra"), and "Inspirations", whose muted line lists `composers`, as many whole names as fit on one line.
 - The four-column grid needs a window at least 1260px wide (so the Working to column fits its image). Narrower, tiles stack in the order Now, Projects, Working to, Paper notes, Posts, Reads, Music, and project thumbnails sit to the left of their text.
 
@@ -70,19 +77,24 @@ Bold (700) marks item titles and headings. Everything else is 400. No uppercase 
 - The content column becomes two columns: 660px of text, a 40px gap, and a 280px margin.
 - The page title at --text-title, bold; the lede, if any, muted under it; then 64px before the first entry.
 - Reads and Paper notes: each entry is one grid row, with an id anchor.
-  - Text column: the title, bold at 17px, then the take.
-  - Margin, aligned to the top of the title: the author (ink, 14px), "Read {Mon D, YYYY}" (muted, 13px), and the source's domain (its hostname without "www."), muted and underlined, linking to the source.
-  - 64px between entries. No dividers.
+  - Text column: the title at 17px, regular weight in ink (it is an h2, with its dot row above), then the take.
+  - Margin, level with the title's text (below its dot row): the author (ink, 14px), "Read {Mon D, YYYY}" (muted, 13px), and the source's domain (its hostname without "www."), muted and underlined, linking to the source.
+  - 56px between entries, above each dot row. No dividers.
   - Draft entries with no take show only the Draft tag, no placeholder.
 - Posts: the text column holds the post; the margin holds the date at the top ("Written …" and "Edited …" when there are both). At 1100px and wider, each footnote is shown in the margin level with the line that references it (pushed down if it would overlap the one above), and the list at the end is hidden. Narrower, or without JS, footnotes stay at the end.
 - Below 1100px the margin folds into the text column: an entry's margin lines become one muted line under its title, separated by commas, and a post's date sits above its text.
 - Blockquotes keep the mono face with no italics, indented 22px, in --quote.
 - Other inner pages (Projects, Posts list, Music) are one 660px column. A page's lede is optional: Reads, Posts and Music have one; Projects and Paper notes don't.
-- Prose uses --text-prose; its h2s use --text-name, bold. Code blocks sit on --panel at --text-small.
+- Prose uses --text-prose. Code blocks sit on --panel at --text-small.
+
+### Section headings
+- Every h2 on an inner page (`.page h2` in global.css), including a post's headings and the Reads and Paper notes titles, has a dot row directly above it, drawn like a table-of-contents row.
+- The row's width is proportional to the section's text length: 24px at least, 140px for the page's longest section (`headingDots` in src/lib/toc.ts). It is set as --dots on the heading; a post's Markdown headings get theirs from a small style block on the page, keyed by id.
+- 56px above the dot row, 10px between it and the heading, 16px below the heading. Section headings are 15px bold.
 - Drafts are marked with a muted, dashed 1px outline and the word "Draft" in muted. Never use the accent or a spot color for drafts.
 
 ### Dot table of contents
-- In the sidebar on Reads and Paper notes (one row per entry) and on a post (one row per h2; the footnotes' own heading is left out).
+- In the sidebar on any inner page with two or more sections: Reads and Paper notes (one row per entry), a post (one row per h2; the footnotes' own heading is left out), Music (one per section) and Projects (Publications and Earlier).
 - A row is a link to the entry's anchor, with aria-label set to its title. It is drawn as a 3px-tall row of --muted dots on a 5px pitch (a repeating radial-gradient; the one gradient on the site).
 - Each row's width is proportional to its entry's or section's text length: 16px at least, 140px for the longest.
 - As the page scrolls, the row for the entry at the middle of the viewport turns --accent (aria-current="location"). An IntersectionObserver watches the entries; no scroll listeners.
@@ -112,19 +124,49 @@ Bold (700) marks item titles and headings. Everything else is 400. No uppercase 
 
 ## Music data
 - `workingTo` in src/music.ts is edited by hand every few weeks: { title, artist, url }. Nothing about it is typed anywhere else.
-- `queue` in src/music.ts is the player's backfill after `workingTo`: { title, artist, url } each, with titles shortened by hand from YouTube's.
+- `queue` follows `workingTo` in the Working to list: { title, artist, url } each, with titles shortened by hand from YouTube's.
+- `music.favorites` are { title, composer, url }. `composers` renders as "Inspirations" on the homepage and the music page; `genres` renders on the music page only. Each composition's `scoring` is its muted line on the homepage.
+- `playerLists` builds the two lists the player plays from, "working-to" ([workingTo, ...queue]) and "favorites", keeping only entries with a YouTube URL.
 
-## Music page player
-"Working to" is the first section of the music page (src/components/Player.astro), id "working-to".
-- A YouTube player for [workingTo, ...queue]. The video and its controls are one block, at most 480px wide and centered in the column. Under the video: the title (bold) and artist (muted); then one line with the elapsed time, a dotted progress bar you can drag (ink dots up to the playhead, sparser muted dots after it, a 4×16 square playhead, a native range input underneath for keyboard and screen readers) and the total time, both times in muted --text-small and blank until YouTube reports the length; then "Previous", "Play"/"Pause" (bold ink) and "Next" as plain text buttons.
-- Previous restarts the track when it is more than 3 seconds in, otherwise goes back one; Next and the end of a track go forward; both wrap around.
-- Below the player block, at the column's full width, a "Queue" heading and one line per track: title on the left, artist in muted --text-small on the right. The playing track's title is bold, the rest regular weight (and aria-current marks it). Clicking one plays it.
-- YouTube's terms require the video to stay visible and at least 200×200, so it is never hidden, covered or audio-only: it is 16:9 at the player block's width (480px at most, full width on phones), with a 200px minimum height. YouTube's own controls are off (controls: 0), and it loads from youtube-nocookie.com.
-- The position updates on a 250ms timer while playing, never a frame loop.
-- Without JS, or until YouTube's player is ready, only the queue shows, as plain links to the videos.
-- The video itself is in full color, like the composition embeds below it; it is YouTube's content, not one of the site's images.
-- `composers` renders as "Inspirations" on the homepage and the music page. `also` renders on the music page only, as a muted "Also: …" line under Inspirations.
-- Each composition's `scoring` is its muted line on the homepage.
+## Music page
+Sections, each an h2 with its dot row: Working to, Compositions, Writing (only while it has entries to show), Favorites, Inspirations, Playlists.
+- Working to and Favorites are track lists (src/components/TrackList.astro): one line per track, a pixel ring, the title in ink, then ", " and the artist in muted. A long line wraps under the title's start, not under the ring. No subheads or grouping.
+  - The ring is a 5×5 pixel ring at 2px per pixel, an inline 10×10 SVG with shape-rendering="crispEdges": the path `M1 0h3v1H1zM0 1h1v3H0zM4 1h1v3H4zM1 4h3v1H1z` in --muted. The track the player has loaded gets the filled shape `M1 0h3v1h1v3H4v1H1V4H0V1h1z` in --accent, and aria-current="true".
+  - Each line links to its YouTube video; with JS a click plays it in the pop-up player instead.
+- Compositions: each piece's YouTube embed at the column's width, its title in ink and its note in muted under it.
+- Inspirations: the composers line, then a muted --text-small line "Genres: …".
+- Playlists: a plain list of links, no rings.
+
+## Player
+The pop-up player, src/components/Player.astro, rendered once in Base.astro.
+- Opened by the homepage Working to tile and any Working to or Favorites entry on the music page. Each keeps its href (/music/#working-to or the YouTube URL) for readers without JS; with JS a plain click is taken over, and modified clicks (new tab) still follow the link.
+- Fixed 24px from the bottom-right corner, 380px wide, 12px padding, on --panel-hover. No border, shadow or rounded corners. Below 600px wide it spans the width less 16px on each side and sits on the bottom edge.
+- Inside, top to bottom, 12px apart:
+  - The player-wave image (104×40) on the left; on the right a 32px close button with a 5×5 pixel "x" (10px, --muted, ink on hover), aria-label "Close player".
+  - The YouTube embed at exactly 356×200, YouTube's minimum for an embedded player. It is never smaller, hidden or covered; on a narrow window it stays 356×200, centered. YouTube's own controls are on (they are how a track is paused), and it loads from youtube-nocookie.com.
+  - The text on the left, stacked and left-aligned: a muted --text-small line naming the list ("Working to" or "Favorites"), the title in ink, the artist in muted. Previous and Next on the right, as framed buttons.
+- Previous and Next move through the list the track came from, wrapping around; the end of a track plays the next. Close stops playback and hides the window.
+- While it's open, the page gets bottom padding as tall as the window, so the footer can scroll clear of it.
+- role="region", aria-label "Music player", and a visually hidden aria-live="polite" line that announces "Now playing: {title}, {artist}" when the track changes. It doesn't trap focus.
+- Across pages: Base.astro has Astro's <ClientRouter />, and the player has transition:persist, so the same element and the same iframe move to each new page and the music keeps playing. Play state and track changes come from the YouTube IFrame API, loaded the first time the player opens.
+- Without JS the player never appears.
+
+## Page scripts and navigation
+- With the ClientRouter, a bundled script runs once per visit. Every page script registers through `onPage` (src/lib/page.js): it runs on each `astro:page-load` and its cleanups run on `astro:before-swap`. That covers the sky, the torus and the developing images, the table-of-contents observer, the theme toggle, a post's sidenotes, and the player's trigger links and playing marks.
+- The router copies each new page's <html> attributes over the old ones, so the inline theme script in Base.astro also sets the current theme on the incoming page before the swap. The theme never flashes on navigation.
+- Page changes have no transition animation (`transition:animate="none"` on <html>).
+
+## Tab icon
+- public/favicon.svg, favicon-32.png, favicon-16.png and apple-touch-icon.png (180px, drawn on a 45px grid at 4×), from the bitmaps in docs/icons/. The SVG is the 32px bitmap as one <rect> per run of same-colored pixels, shape-rendering="crispEdges", viewBox "0 0 32 32".
+- Linked in Base.astro in that order: the SVG, the 32 and 16 PNGs, then apple-touch-icon.
+- The same icon in both themes and at every time of day.
+
+## Link previews
+- scripts/og.mjs, run by `prebuild`, draws 1200×630 PNGs with satori and @resvg/resvg-js in Atkinson Hyperlegible Mono (the @fontsource files): public/og/site.png, and public/og/posts/<id>.png for each post (drafts only with SHOW_DRAFTS=1). public/og/ is generated and not committed.
+- Background #171717, 64px padding. A left column of text in #d6d6d2, muted text in #8f8f8a. On the right the hills scene, 600×400, vertically centered: now-hills dithered at 300×200 with Floyd–Steinberg and the amber spot through dither-core.js (the dark variant), scaled 2× nearest-neighbor.
+- Site: "Lucas Wang" 56px bold at the bottom of the upper area, "CS and math at Yale. ML research and orchestral composition." under it at 24px muted, "lwang.dev" at the bottom at 20px muted.
+- Posts: "Lucas Wang, Posts" at the top (20px muted); the title at 48px bold, stepped down to 40px and then 34px if it would take more than 3 lines; the date at 22px muted; "lwang.dev" at the bottom.
+- Base.astro sets og:title, og:description, og:image (absolute, from the `site` URL in astro.config.mjs), og:url and twitter:card=summary_large_image. Posts use their own image; every other page uses the site image.
 
 ## Motion
 Every behavior here follows docs/motion-prototype.html, which is the reference. Under `prefers-reduced-motion: reduce`, no tween or spin runs: the end state appears at once.
@@ -136,6 +178,7 @@ Every behavior here follows docs/motion-prototype.html, which is the reference. 
   - Spot pixels appear only once exposure is above 0.97, so the color arrives last.
   - In the light theme the inverted rule from "Dithering" applies, at the same exposure.
 - The ModelLabs torus is raymarched live at 88×88 and dithered every frame. It spins only while hovered (1.4 rad/s), and its frame loop stops on leave. At rest no requestAnimationFrame loop runs anywhere on the page.
+- The player's waveform (player-wave, 104×40 at scale 1, Floyd–Steinberg, rose spot): while a track plays it scrolls left continuously (24 image pixels a second, wrapping) and is dithered again every frame, at exposure 1. When playback pauses or the player closes the loop stops and it rests at exposure 0.72. Under reduced motion it never scrolls.
 - The sky, in the Now tile (src/lib/sky.js, src/components/Sky.astro):
   - Procedural hills, the sun at its real position for the current time, and the moon opposite it. 105×75 pixels at scale 2, Floyd–Steinberg. The hills cover either body near the horizon.
   - The sun comes from the solar formula in `sunPos`, projected with azimuth across the frame (due south at the center) and elevation up from a horizon at 56% of the height, kept inside the frame.

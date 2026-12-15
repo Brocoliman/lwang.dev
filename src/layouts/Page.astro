@@ -1,13 +1,15 @@
 ---
 // Inner pages inside the frame. `reading` pages (Reads, Paper notes, posts) use the content column's
 // full 980px for a 660px text column and a 280px margin; the others keep one 660px column.
+// Every h2 in it is a section heading with a dot row above it (global.css, `.page h2`), and `toc` lists the
+// sections for the sidebar, which shows it when there are two or more.
 import Frame from './Frame.astro';
 import type { TocItem } from '../lib/toc';
 
-interface Props { title: string; lede?: string; description?: string; toc?: TocItem[]; reading?: boolean }
-const { title, lede, description, toc, reading = false } = Astro.props;
+interface Props { title: string; lede?: string; description?: string; image?: string; toc?: TocItem[]; reading?: boolean }
+const { title, lede, description, image, toc, reading = false } = Astro.props;
 ---
-<Frame title={title} description={description ?? lede} toc={toc}>
+<Frame title={title} description={description ?? lede} image={image} toc={toc}>
   <main class:list={['page', { reading }]}>
     <header class="page-head">
       <h1>{title}</h1>

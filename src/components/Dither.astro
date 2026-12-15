@@ -32,6 +32,7 @@ const loading = eager ? 'eager' : 'lazy';
   import { renderImage, grayFromRGBA } from '../lib/dither-core.js';
   import { renderTorus, TORUS_REST_SPIN, TORUS_SPIN_SPEED } from '../lib/torus.js';
   import { tween, ease, reducedMotion, currentTheme, onThemeChange, onEngage } from '../lib/motion.js';
+  import { onPage } from '../lib/page.js';
 
   const REST = 0.72, STEPS = 6, DEVELOP_MS = 300;
 
@@ -46,7 +47,7 @@ const loading = eager ? 'eager' : 'lazy';
     return grayFromRGBA(ctx.getImageData(0, 0, w, h).data, w, h);
   }
 
-  async function setup(box: HTMLElement) {
+  async function setup(box: HTMLElement, cleanup: (fn: () => void) => void, signal: AbortSignal) {
     const d = box.dataset, name = d.dither!, w = +d.w!, h = +d.h!, scale = +d.scale!;
     const canvas = document.createElement('canvas');
     canvas.width = w; canvas.height = h;
@@ -62,6 +63,7 @@ const loading = eager ? 'eager' : 'lazy';
       ...(torus ? renderTorus(w, TORUS_REST_SPIN) : await loadGray(name, w, h)),
       w, h, method: d.method!, spot: d.spot || null, threshold: +d.threshold!,
     };
+    if (signal.aborted) return; // the page was swapped out while the source loaded
 
     let exposure = REST, spin = TORUS_REST_SPIN;
     const draw = () => {
@@ -70,10 +72,11 @@ const loading = eager ? 'eager' : 'lazy';
     };
     draw();
     box.replaceChildren(canvas);
-    onThemeChange(draw);
+    cleanup(onThemeChange(draw));
 
     // Develop: exposure moves to 1 and back in six discrete steps.
     let stopTween = () => {};
+    cleanup(() => { stopTween(); cancelAnimationFrame(raf); });
     const develop = (target: number) => {
       stopTween();
       const from = exposure;
@@ -101,9 +104,13 @@ const loading = eager ? 'eager' : 'lazy';
     }, () => {
       engaged = false;
       develop(REST);
-    });
+    }, signal);
   }
 
-  // If anything fails (say the source can't load), the build-time <img>s simply stay.
-  for (const box of document.querySelectorAll<HTMLElement>('[data-dither]')) setup(box).catch(() => {});
+  // On every page. If anything fails (say the source can't load), the build-time <img>s simply stay.
+  onPage((cleanup) => {
+    const ctrl = new AbortController();
+    cleanup(() => ctrl.abort());
+    for (const box of document.querySelectorAll<HTMLElement>('[data-dither]')) setup(box, cleanup, ctrl.signal).catch(() => {});
+  });
 </script>

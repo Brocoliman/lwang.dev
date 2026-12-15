@@ -32,7 +32,7 @@ const posts = (await getCollection('posts', visible))
           <li class="project">
             <a class="item" href={`/projects/#${p.id}`}>
               <Dither name={p.data.image} alt={p.data.imageAlt} eager />
-              <span class="text"><b>{p.data.title}</b><span>{p.data.tagline}</span></span>
+              <span class="text"><span class="title">{p.data.title}</span><span>{p.data.tagline}</span></span>
             </a>
           </li>
         ))}
@@ -41,9 +41,10 @@ const posts = (await getCollection('posts', visible))
 
     <section class="tile working-to" aria-labelledby="t-working-to">
       <h2 id="t-working-to"><a href="/music/#working-to">Working to</a></h2>
-      <a class="item" href="/music/#working-to">
+      <!-- Plays the track in the pop-up player; without JS it goes to the music page's list. -->
+      <a class="item" href="/music/#working-to" data-track-list="working-to" data-track-index="0">
         <Dither name="music-wave" alt="Dithered waveform" eager />
-        <span class="text"><b>{workingTo.title}</b><span>{workingTo.artist}</span></span>
+        <span class="text"><span class="title">{workingTo.title}</span><span>{workingTo.artist}</span></span>
       </a>
     </section>
 
@@ -73,7 +74,7 @@ const posts = (await getCollection('posts', visible))
       <ul class="items music-items">
         {music.compositions.map((c) => <li><a href="/music/#compositions">{c.title}</a><span>{c.scoring}</span></li>)}
         <li class="inspirations">
-          <strong>Inspirations</strong>
+          <span class="label">Inspirations</span>
           <ul class="names">{music.composers.map((name) => <li>{name}</li>)}</ul>
         </li>
       </ul>
@@ -99,17 +100,17 @@ const posts = (await getCollection('posts', visible))
 
   .items { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
   .items > li { display: flex; flex-direction: column; min-width: 0; }
-  .items a, .items strong { font-weight: 700; }
-  .items li > span, .names, .item .text > span { color: var(--muted); font-size: var(--text-small); font-weight: 400; }
+  /* Item titles are regular weight in ink, with their meta in muted under them. Bold is for headings only. */
+  .items li > span:not(.label), .names, .item .text > span:not(.title) { color: var(--muted); font-size: var(--text-small); }
   .empty { color: var(--muted); margin: 0; }
 
   .now-list { margin: 0; padding: 0; list-style: none; display: grid; gap: 10px; }
   .now :global(.dither) { margin: 2px 0; }
 
   /* An image and its title are one link, so hovering either develops the image; only the title underlines. */
-  .tile a.item { display: flex; flex-direction: column; gap: 10px; font-weight: 400; align-items: flex-start; }
+  .tile a.item { display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
   .item:hover { text-decoration: none; }
-  .item:hover b {
+  .item:hover .title {
     text-decoration: underline; text-decoration-color: var(--accent);
     text-decoration-thickness: 2px; text-underline-offset: 3px;
   }

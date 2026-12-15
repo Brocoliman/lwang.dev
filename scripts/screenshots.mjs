@@ -2,9 +2,11 @@
 //   SHOW_DRAFTS=1 npm run build && npm run screenshots
 // Serves dist/ with `astro preview` unless BASE is set (e.g. BASE=http://localhost:4321 for a running dev server).
 // Writes screenshots/<page>-<width>x<height>-<theme>.png, screenshots/motion-*.png for hovered states,
-// and exits 1 if any check fails.
+// screenshots/player-*.png, og-*.png and favicons.png, and exits 1 if any check fails.
 import { spawn } from 'node:child_process';
-import { mkdir } from 'node:fs/promises';
+import { mkdir, readdir } from 'node:fs/promises';
+import { resolve } from 'node:path';
+import sharp from 'sharp';
 import { chromium } from 'playwright';
 import { CITIES, SCALE, skyState, isUp, bodyXY } from '../src/lib/sky.js';
 
@@ -162,7 +164,7 @@ async function motionChecks(base, failures) {
     // Each project thumbnail, hovered.
     const items = page.locator('.project .item');
     for (let i = 0; i < (await items.count()); i++) {
-      const item = items.nth(i), name = (await item.locator('b').textContent()).trim().toLowerCase();
+      const item = items.nth(i), name = (await item.locator('.title').textContent()).trim().toLowerCase();
       await item.locator('canvas').hover();
       await sleep(450);
       await page.locator('.tile.projects').screenshot({ path: `${OUT}motion-${theme}-hover-${name}.png` });
@@ -308,50 +310,211 @@ async function skyChecks(base, failures) {
     }
 }
 
-// The music page's player. It needs YouTube, so if YouTube can't be reached this is a warning, not a failure.
-// The video must stay at least 200×200 (YouTube's terms) at every width; Play, Next and Previous must work.
+// The pop-up player, in both themes at 1440×900 and 390×844: opened from the homepage Working to tile, then
+// carried to Reads by the sidebar link. The player element and its iframe are marked before navigating and must
+// be the very same nodes afterwards (headless Chrome may not play audio, so identity is what's checked).
+// YouTube must be reachable for the iframe; if it isn't, the iframe checks are a warning.
 async function playerChecks(base, failures) {
-  const context = await browser.newContext({ deviceScaleFactor: 1 });
-  const page = await context.newPage();
-  try {
-    await page.setViewportSize({ width: 1280, height: 900 });
-    await page.goto(base + '/music/', { waitUntil: 'load' });
-    if (!(await page.waitForSelector('.player-ui:not([hidden])', { timeout: 20000 }).catch(() => null))) {
-      console.warn('Warning: the YouTube player never became ready (no network?). Player checks skipped.');
-      return;
+  for (const theme of THEMES)
+    for (const vp of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
+      const size = `${vp.width}x${vp.height}`, where = `player ${size} ${theme}`;
+      const context = await browser.newContext({ deviceScaleFactor: 1, viewport: vp });
+      await context.addInitScript((t) => localStorage.setItem('theme', t), theme);
+      await context.addInitScript(countFrames);
+      const page = await context.newPage();
+      try {
+        await page.goto(base + '/', { waitUntil: 'networkidle' });
+        await waitForCanvases(page);
+        await page.click('.working-to a.item');
+        if (page.url() !== base + '/') failures.push(`${where}: the Working to tile navigated to ${page.url()} instead of opening the player`);
+        const player = page.locator('[data-player]');
+        if (!(await player.isVisible())) { failures.push(`${where}: the player didn't open`); continue; }
+        const hasVideo = await page.waitForSelector('[data-player] iframe', { timeout: 20000 }).catch(() => null);
+        if (!hasVideo) console.warn(`Warning (${where}): YouTube's player never loaded (no network?).`);
+        await sleep(2500);
+        await page.mouse.move(0, 0);
+
+        const m = await page.evaluate(() => {
+          const el = document.querySelector('[data-player]'), r = el.getBoundingClientRect();
+          const f = el.querySelector('iframe')?.getBoundingClientRect();
+          const s = getComputedStyle(el);
+          return {
+            role: el.getAttribute('role'), label: el.getAttribute('aria-label'), live: !!el.querySelector('[aria-live="polite"]')?.textContent,
+            box: [r.left, r.right, r.bottom, r.width], vw: document.documentElement.clientWidth, vh: innerHeight,
+            iframe: f && [f.width, f.height, f.left - r.left, r.right - f.right],
+            look: [s.borderTopWidth, s.boxShadow, s.borderRadius, s.paddingTop],
+            close: el.querySelector('[data-close]').getAttribute('aria-label'),
+            context: el.querySelector('[data-context]').textContent, title: el.querySelector('[data-title]').textContent,
+            scroll: document.documentElement.scrollWidth > innerWidth,
+          };
+        });
+        if (m.role !== 'region' || m.label !== 'Music player' || !m.live) failures.push(`${where}: region/label/live line is ${m.role}/${m.label}/${m.live}`);
+        if (m.close !== 'Close player') failures.push(`${where}: close button label is ${m.close}`);
+        if (m.context !== 'Working to' || !m.title) failures.push(`${where}: shows "${m.context}" / "${m.title}"`);
+        if (m.look[0] !== '0px' || m.look[1] !== 'none' || m.look[2] !== '0px' || m.look[3] !== '12px') failures.push(`${where}: border/shadow/radius/padding are ${m.look.join(' / ')}`);
+        if (vp.width >= 600) {
+          if (m.box[3] !== 380 || m.vw - m.box[1] !== 24 || m.vh - m.box[2] !== 24) failures.push(`${where}: window is ${m.box[3]}px wide, ${m.vw - m.box[1]}px from the right, ${m.vh - m.box[2]}px from the bottom`);
+        } else if (m.box[0] !== 16 || m.vw - m.box[1] !== 16 || m.vh - m.box[2] !== 0) failures.push(`${where}: window spans ${m.box[0]}–${m.box[1]} of ${m.vw}, ${m.vh - m.box[2]}px above the bottom`);
+        if (m.iframe && (m.iframe[0] !== 356 || m.iframe[1] !== 200 || Math.abs(m.iframe[2] - m.iframe[3]) > 1)) failures.push(`${where}: video is ${m.iframe[0]}×${m.iframe[1]}, ${m.iframe[2]}px and ${m.iframe[3]}px from the sides`);
+        if (m.scroll) failures.push(`${where}: scrolls sideways with the player open`);
+        for (const f of await page.evaluate(contrastFailures)) failures.push(`${where}: contrast ${f}`);
+        await page.screenshot({ path: `${OUT}player-home-${size}-${theme}.png` });
+
+        // Next and Previous move through the list.
+        const title = () => page.locator('[data-title]').textContent();
+        const first = await title();
+        await page.click('[data-next]');
+        const second = await title();
+        await page.click('[data-prev]');
+        if (second === first || (await title()) !== first) failures.push(`${where}: Next/Previous went ${first} → ${second} → ${await title()}`);
+
+        // Navigate with the player open: the same element and iframe, no theme flash, and the page's scripts set up.
+        await page.evaluate(() => {
+          const el = document.querySelector('[data-player]');
+          el.dataset.check = 'kept';
+          window.__player = el; window.__iframe = el.querySelector('iframe');
+        });
+        const flashes = page.evaluate(() => new Promise((done) => {
+          const seen = [];
+          const mo = new MutationObserver(() => seen.push(document.documentElement.dataset.theme));
+          mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+          document.addEventListener('astro:page-load', () => { mo.disconnect(); done(seen); }, { once: true });
+        }));
+        await page.click('.sidebar a[href="/reads/"]');
+        await page.waitForURL('**/reads/');
+        const seen = await flashes;
+        if (seen.some((t) => t !== theme)) failures.push(`${where}: data-theme went through ${seen.join(', ')} while navigating`);
+        await sleep(800);
+        const after = await page.evaluate(() => {
+          const el = document.querySelector('[data-player]');
+          return {
+            same: el === window.__player && el.dataset.check === 'kept', count: document.querySelectorAll('[data-player]').length,
+            iframe: !window.__iframe || el.querySelector('iframe') === window.__iframe, shown: !el.hidden,
+            theme: document.documentElement.dataset.theme, toc: document.querySelectorAll('.toc-row.current').length,
+            toggle: !document.querySelector('.theme-toggle').hidden,
+          };
+        });
+        if (!after.same || after.count !== 1) failures.push(`${where}: after navigating, the player is a different element (${after.count} found)`);
+        if (!after.iframe) failures.push(`${where}: after navigating, the YouTube iframe was replaced`);
+        if (!after.shown) failures.push(`${where}: after navigating, the player is closed`);
+        if (after.theme !== theme) failures.push(`${where}: after navigating, the theme is ${after.theme}`);
+        if (!after.toggle) failures.push(`${where}: after navigating, the theme toggle wasn't set up`);
+        if (vp.width >= 900 && after.toc !== 1) failures.push(`${where}: after navigating, the table of contents has ${after.toc} current rows`);
+        await page.mouse.move(0, 0);
+        await page.screenshot({ path: `${OUT}player-reads-${size}-${theme}.png` });
+
+        // Then the music page: the playing entry gets the filled ring; a Favorites entry plays from its list.
+        await page.click('.sidebar a[href="/music/"]');
+        await page.waitForURL('**/music/');
+        await sleep(500);
+        const on = await page.evaluate(() => [...document.querySelectorAll('.tracks a[aria-current="true"]')].map((a) => [a.dataset.trackList, a.dataset.trackIndex, getComputedStyle(a.querySelector('.ring-on')).display]));
+        if (on.length !== 1 || on[0][0] !== 'working-to' || on[0][1] !== '0' || on[0][2] === 'none') failures.push(`${where}: music page marks ${JSON.stringify(on)} as playing`);
+        await page.locator('a[data-track-list="favorites"]').nth(1).click();
+        await sleep(300);
+        if (!page.url().endsWith('/music/')) failures.push(`${where}: a Favorites entry navigated to ${page.url()}`);
+        if ((await page.locator('[data-context]').textContent()) !== 'Favorites') failures.push(`${where}: a Favorites entry didn't play from Favorites`);
+        await page.locator('a[data-track-list="favorites"]').nth(1).scrollIntoViewIfNeeded();
+        await page.mouse.move(0, 0);
+        await page.screenshot({ path: `${OUT}player-music-favorites-${size}-${theme}.png` });
+
+        // Close: hidden, nothing marked, and no frame loop left running.
+        await page.click('[data-close]');
+        if (await player.isVisible()) failures.push(`${where}: Close didn't hide the player`);
+        if (await page.locator('[data-track-list][aria-current]').count()) failures.push(`${where}: an entry stays marked after Close`);
+        await sleep(200);
+        const before = await frames(page);
+        await sleep(600);
+        if ((await frames(page)) !== before) failures.push(`${where}: requestAnimationFrame still runs after Close`);
+      } finally {
+        await context.close();
+      }
     }
-    const read = () => page.evaluate(() => ({
-      title: document.querySelector('[data-title]').textContent,
-      play: document.querySelector('[data-play]').textContent,
-      at: +document.querySelector('[data-seek]').value,
-    }));
-    await page.click('[data-play]');
-    await sleep(4000);
-    const playing = await read();
-    if (playing.play !== 'Pause' || playing.at < 1) failures.push(`player: Play didn't start playback (${JSON.stringify(playing)})`);
-    await page.locator('#working-to').screenshot({ path: `${OUT}music-player-playing.png` });
-    await page.click('[data-next]');
-    await sleep(1500);
-    const next = await read();
-    if (next.title === playing.title) failures.push('player: Next stayed on the same track');
-    await page.click('[data-prev]');
-    await sleep(1500);
-    if ((await read()).title !== playing.title) failures.push('player: Previous did not go back');
-    await page.click('[data-play]');
-    for (const width of [1440, 1280, 390, 360]) {
-      await page.setViewportSize({ width, height: 844 });
-      await sleep(200);
-      const r = await page.locator('#working-to iframe').boundingBox();
-      if (!r || r.width < 200 || r.height < 200) failures.push(`player: video is ${r && `${Math.round(r.width)}×${Math.round(r.height)}`} at ${width} wide, under 200×200`);
+
+  // The waveform scrolls while a track plays and never under reduced motion. Needs YouTube to actually play.
+  for (const reducedMotion of ['no-preference', 'reduce']) {
+    const context = await browser.newContext({ deviceScaleFactor: 1, viewport: { width: 1440, height: 900 }, reducedMotion });
+    const page = await context.newPage();
+    try {
+      await page.goto(base + '/', { waitUntil: 'networkidle' });
+      await page.click('.working-to a.item');
+      const playing = await page.waitForSelector('[data-player][data-playing]', { timeout: 20000 }).catch(() => null);
+      if (!playing) { console.warn(`Warning (${reducedMotion}): the track never started playing (no network, or autoplay blocked); waveform check skipped.`); continue; }
+      const wave = page.locator('[data-player] .wave');
+      const a = await wave.screenshot();
+      await sleep(400);
+      const b = await wave.screenshot();
+      const moved = !a.equals(b);
+      if (reducedMotion === 'reduce' && moved) failures.push('player: the waveform moves under reduced motion');
+      if (reducedMotion === 'no-preference' && !moved) failures.push('player: the waveform stands still while a track plays');
+      if (reducedMotion === 'no-preference') {
+        await page.frameLocator('[data-player] iframe').locator('video').evaluate((v) => v.pause()).catch(() => {});
+        await page.waitForSelector('[data-player]:not([data-playing])', { timeout: 5000 }).catch(() => {});
+        const c = await wave.screenshot();
+        await sleep(400);
+        if (!c.equals(await wave.screenshot())) failures.push('player: the waveform keeps scrolling after the track is paused');
+      }
+    } finally {
+      await context.close();
     }
-  } finally {
-    await context.close();
   }
+}
+
+// Each link preview opened as a file: exactly 1200×630, and nothing but background in the 64px padding,
+// so no text runs off the card.
+async function ogChecks(failures) {
+  const files = ['public/og/site.png', ...(await readdir('public/og/posts')).map((f) => `public/og/posts/${f}`)];
+  const context = await browser.newContext({ deviceScaleFactor: 1, viewport: { width: 1200, height: 630 } });
+  const page = await context.newPage();
+  for (const file of files) {
+    const name = file.replace(/^public\/og\//, '').replace(/\//g, '-').replace(/\.png$/, '');
+    await page.goto('file://' + resolve(file));
+    const dims = await page.evaluate(() => [document.images[0].naturalWidth, document.images[0].naturalHeight]);
+    if (dims[0] !== 1200 || dims[1] !== 630) failures.push(`og ${name}: ${dims.join('×')}, not 1200×630`);
+    await page.screenshot({ path: `${OUT}og-${name}.png` });
+    const { data, info } = await sharp(file).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+    let stray = 0;
+    for (let y = 0; y < info.height; y++)
+      for (let x = 0; x < info.width; x++) {
+        if (x >= 64 && x < info.width - 64 && y >= 64 && y < info.height - 64) continue;
+        const i = (y * info.width + x) * 3;
+        if (data[i] !== 0x17 || data[i + 1] !== 0x17 || data[i + 2] !== 0x17) stray++;
+      }
+    if (stray) failures.push(`og ${name}: ${stray} pixels drawn in the 64px padding (text or image cut off at the edge)`);
+  }
+  await context.close();
+}
+
+// The tab icons at their real sizes, side by side on one page, in both themes' backgrounds.
+async function faviconChecks(base, failures) {
+  const context = await browser.newContext({ deviceScaleFactor: 1, viewport: { width: 520, height: 470 } });
+  const page = await context.newPage();
+  await page.setContent(`<body style="margin:0;display:grid;gap:16px;padding:16px;font:12px monospace">
+    ${['#171717', '#e8e8e5'].map((bg) => `<div style="display:flex;gap:16px;align-items:end;background:${bg};padding:12px">
+      <img src="${base}/favicon.svg" width="32" height="32"><img src="${base}/favicon.svg" width="16" height="16">
+      <img src="${base}/favicon-32.png"><img src="${base}/favicon-16.png"><img src="${base}/apple-touch-icon.png"></div>`).join('')}</body>`);
+  await page.waitForFunction(() => [...document.images].every((i) => i.complete));
+  const sizes = await page.evaluate(() => [...document.images].slice(0, 5).map((i) => `${i.naturalWidth}×${i.naturalHeight}`));
+  if (sizes.join(' ') !== '32×32 32×32 32×32 16×16 180×180') failures.push(`favicons: natural sizes are ${sizes.join(' ')}`);
+  await page.screenshot({ path: `${OUT}favicons.png` });
+  await page.goto(base + '/');
+  const links = await page.evaluate(() => [...document.querySelectorAll('link[rel="icon"], link[rel="apple-touch-icon"]')].map((l) => l.getAttribute('href')));
+  if (links.join(' ') !== '/favicon.svg /favicon-32.png /favicon-16.png /apple-touch-icon.png') failures.push(`favicons: linked as ${links.join(' ')}`);
+  await context.close();
+}
+
+// /cv is a redirect page that sends the browser to the CV on Google Drive.
+async function cvCheck(base, failures) {
+  const context = await browser.newContext();
+  const page = await context.newPage();
+  const toDrive = page.waitForRequest((r) => r.url().startsWith('https://drive.google.com/file/d/13tZmYCQINCc5MoM5BidR_Jeu7VaXdCP1/'), { timeout: 10000 }).catch(() => null);
+  await page.goto(base + '/cv').catch(() => {});
+  if (!(await toDrive)) failures.push('/cv: the browser was not sent to the CV on Google Drive');
+  await context.close();
 }
 
 const preview = process.env.BASE ? null : await startPreview();
 const base = process.env.BASE ?? preview.base;
-const browser = await chromium.launch();
+const browser = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] });
 const failures = [];
 
 try {
@@ -414,6 +577,9 @@ try {
   await skyChecks(base, failures);
 
   await playerChecks(base, failures);
+  await ogChecks(failures);
+  await faviconChecks(base, failures);
+  await cvCheck(base, failures);
 
   // The toggle switches theme and the choice survives a reload.
   const context = await browser.newContext();

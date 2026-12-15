@@ -2,6 +2,8 @@
 import Page from '../layouts/Page.astro';
 import Dither from '../components/Dither.astro';
 import { getCollection, render } from 'astro:content';
+import { site } from '../site';
+import { headingDots } from '../lib/toc';
 
 // Newest first; within a year, published papers before manuscripts.
 const publications = (await getCollection('publications')).sort((a, b) =>
@@ -10,10 +12,21 @@ const all = (await getCollection('projects')).sort((a, b) => a.data.order - b.da
 const main = all.filter((p) => p.data.section === 'main');
 const earlier = all.filter((p) => p.data.section === 'earlier');
 const rendered = await Promise.all(main.map(async (p) => ({ p, Content: (await render(p)).Content })));
+const scholar = site.links.find((l) => l.label === 'Google Scholar')!;
+
+// The two sections, with their text length for the dot rows and the table of contents.
+const sections = [
+  { id: 'publications', title: 'Publications', length: publications.map((p) => `${p.data.authors} ${p.data.title} ${p.data.venue}`).join(' ').length },
+  ...(earlier.length ? [{ id: 'earlier', title: 'Earlier', length: earlier.map((p) => `${p.data.title} ${p.data.summary}`).join(' ').length }] : []),
+];
+const [pubDots, earlierDots] = headingDots(sections.map((s) => s.length));
 ---
-<Page title="Projects">
+<Page title="Projects" toc={sections}>
   <section id="publications" class="publications" aria-labelledby="publications-title">
-    <h2 id="publications-title">Publications</h2>
+    <div class="section-head">
+      <h2 id="publications-title" style={pubDots}>Publications</h2>
+      <a href={scholar.url}>{scholar.label}</a>
+    </div>
     <ul class="citations">
       {publications.map((p) => (
         <li>{p.data.authors}. <a href={p.data.url}><cite>{p.data.title}.</cite></a> {p.data.venue}, {p.data.year}.</li>
@@ -37,7 +50,7 @@ const rendered = await Promise.all(main.map(async (p) => ({ p, Content: (await r
 
   {earlier.length > 0 && (
     <>
-      <h2>Earlier</h2>
+      <h2 id="earlier" style={earlierDots}>Earlier</h2>
       <ul class="entries earlier">
         {earlier.map((p) => (
           <li class="entry" id={p.id}>
@@ -54,7 +67,6 @@ const rendered = await Promise.all(main.map(async (p) => ({ p, Content: (await r
 <style>
   .entry :global(.shot) { margin: 0.4rem 0 0.9rem; }
   .publications { margin-bottom: 3rem; }
-  .publications h2 { font-size: var(--text-name); margin: 0 0 1.25rem; }
   .citations { list-style: none; margin: 0; padding: 0; display: grid; gap: 1rem; }
   .citations cite { font-style: normal; }
   .earlier h3 a { text-decoration: underline; text-decoration-color: var(--muted); text-decoration-thickness: 1px; text-underline-offset: 3px; }

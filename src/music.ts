@@ -1,10 +1,10 @@
 // Music page content. Replace the placeholders; empty lists hide their section.
 
-// What I'm working to right now. Edit by hand every few weeks. The homepage Music row names it,
-// and the player on the music page starts with it.
+// What I'm working to right now. Edit by hand every few weeks. The homepage Working to tile names it,
+// and it heads the Working to list on the music page. Clicking either plays it in the pop-up player.
 export const workingTo = { title: "City in the Clouds", artist: "BLUME", url: "https://www.youtube.com/watch?v=gBemDDqiG3w" };
 
-// What the player moves on to after `workingTo`, with Previous and Next. Order doesn't matter much.
+// The rest of the Working to list, after `workingTo`; the player's Previous and Next move through it.
 // Titles are shortened from YouTube's; edit them freely.
 export const queue = [
   { title: '활공', artist: '낮달', url: 'https://www.youtube.com/watch?v=khnr4-ehwKA' },
@@ -46,8 +46,8 @@ export const music = {
   ] as { title: string; composer: string; url?: string }[],
   // Shown as "Inspirations" on the homepage and the music page.
   composers: ['Ravel', 'Rimsky-Korsakov', 'Vangelis', 'Thomas Bergersen', 'Evan Call', 'Hiroyuki Sawano'],
-  // Shown on the music page as a muted "Also: …" line under Inspirations.
-  also: ['drum and bass'],
+  // Shown on the music page as a muted "Genres: …" line under Inspirations.
+  genres: ['orchestral', 'impressionist', 'film', 'anime', 'edm'],
   playlists: [
     { label: 'All-time favorites', url: 'https://www.youtube.com/playlist?list=PLXkUOZyDhnheb-G3bsnQzYSblZk2CI0VJ' },
     { label: '2026, Part 3', url: 'https://www.youtube.com/playlist?list=PLZvE7rfiFshA' },
@@ -56,3 +56,20 @@ export const music = {
     { label: '2025', url: 'https://www.youtube.com/playlist?list=PLXkUOZyDhnhfmyBPJqtMnl4QpYzer-K7Y' },
   ],
 };
+
+export type Track = { title: string; artist: string; url: string; id: string };
+
+/** The video id in a YouTube watch, youtu.be, embed or shorts URL. */
+export const youtubeId = (url = '') =>
+  (url.match(/[?&]v=([\w-]{11})/) ?? url.match(/youtu\.be\/([\w-]{11})/) ?? url.match(/\/(?:embed|shorts)\/([\w-]{11})/))?.[1];
+
+const playable = (list: { title: string; artist: string; url?: string }[]): Track[] =>
+  list.flatMap((t) => { const id = youtubeId(t.url); return id ? [{ title: t.title, artist: t.artist, url: t.url!, id }] : []; });
+
+// The lists the pop-up player plays from (src/components/Player.astro). A track's place in its list is
+// what a trigger link names in data-track-list and data-track-index.
+export const playerLists = {
+  'working-to': { label: 'Working to', tracks: playable([workingTo, ...queue]) },
+  favorites: { label: 'Favorites', tracks: playable(music.favorites.map((f) => ({ ...f, artist: f.composer }))) },
+};
+export type ListKey = keyof typeof playerLists;

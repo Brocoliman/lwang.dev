@@ -19,13 +19,15 @@ export function tween(ms, onFrame, done) {
 
 export const currentTheme = () => (document.documentElement.dataset.theme === 'light' ? 'light' : 'dark');
 
-/** Runs fn whenever the theme toggle changes data-theme on <html>. */
+/** Runs fn whenever the theme toggle changes data-theme on <html>. Returns a function that stops it. */
 export function onThemeChange(fn) {
-  new MutationObserver(fn).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+  const observer = new MutationObserver(fn);
+  observer.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+  return () => observer.disconnect();
 }
 
 /** Hover or keyboard focus on `el`: calls on() when it starts and off() when both have ended. */
-export function onEngage(el, on, off) {
+export function onEngage(el, on, off, signal) {
   let hover = false, focus = false;
   const update = (h, f) => {
     const was = hover || focus;
@@ -33,8 +35,8 @@ export function onEngage(el, on, off) {
     if (!was && (hover || focus)) on();
     else if (was && !(hover || focus)) off();
   };
-  el.addEventListener('mouseenter', () => update(true, focus));
-  el.addEventListener('mouseleave', () => update(false, focus));
-  el.addEventListener('focusin', () => update(hover, true));
-  el.addEventListener('focusout', () => update(hover, false));
+  el.addEventListener('mouseenter', () => update(true, focus), { signal });
+  el.addEventListener('mouseleave', () => update(false, focus), { signal });
+  el.addEventListener('focusin', () => update(hover, true), { signal });
+  el.addEventListener('focusout', () => update(hover, false), { signal });
 }

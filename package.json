@@ -5,10 +5,11 @@
     "dither": "node scripts/dither.mjs",
     "predev": "node scripts/dither.mjs",
     "dev": "astro dev",
-    "prebuild": "node scripts/dither.mjs",
+    "prebuild": "node scripts/dither.mjs && node scripts/og.mjs",
     "build": "astro build",
     "preview": "astro preview",
-    "screenshots": "node scripts/screenshots.mjs"
+    "screenshots": "node scripts/screenshots.mjs",
+    "og": "node scripts/og.mjs"
   },
   "dependencies": {
     "@fontsource/atkinson-hyperlegible-mono": "^5.3.1",
@@ -18,6 +19,9 @@
   "type": "module",
   "private": true,
   "devDependencies": {
-    "playwright": "^1.66.0"
+    "@resvg/resvg-js": "^2.6.2",
+    "playwright": "^1.66.0",
+    "satori": "^0.65.0",
+    "yaml": "^2.9.1"
   }
 }

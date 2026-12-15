@@ -1,15 +1,31 @@
 ---
 import Page from '../layouts/Page.astro';
-import Player from '../components/Player.astro';
-import { music } from '../music';
+import TrackList from '../components/TrackList.astro';
+import { music, playerLists } from '../music';
 import { showDrafts } from '../site';
+import { headingDots } from '../lib/toc';
 
 const writing = music.writing.filter((w) => showDrafts || !w.draft);
----
-<Page title="Music" lede="I compose for orchestra, mostly in a film and game music style.">
-  <Player />
+const genres = `Genres: ${music.genres.join(', ')}`;
+const chars = (...parts: (string | undefined)[]) => parts.join(' ').length;
+const trackChars = (key: keyof typeof playerLists) => chars(...playerLists[key].tracks.flatMap((t) => [t.title, t.artist]));
 
-  <h2 id="compositions">Compositions</h2>
+// The sections, in order, with their text length for the dot rows and the table of contents.
+const sections = [
+  { id: 'working-to', title: 'Working to', length: trackChars('working-to') },
+  { id: 'compositions', title: 'Compositions', length: chars(...music.compositions.flatMap((c) => [c.title, c.scoring, c.note])) },
+  ...(writing.length ? [{ id: 'writing', title: 'Writing', length: chars(...writing.flatMap((w) => [w.title, w.note])) }] : []),
+  { id: 'favorites', title: 'Favorites', length: trackChars('favorites') },
+  { id: 'inspirations', title: 'Inspirations', length: chars(music.composers.join(', '), genres) },
+  { id: 'playlists', title: 'Playlists', length: chars(...music.playlists.map((p) => p.label)) },
+];
+const dots = Object.fromEntries(headingDots(sections.map((s) => s.length)).map((d, i) => [sections[i].id, d]));
+---
+<Page title="Music" lede="I compose for orchestra, mostly in a film and game music style." toc={sections}>
+  <h2 id="working-to" style={dots['working-to']}>Working to</h2>
+  <TrackList list="working-to" />
+
+  <h2 id="compositions" style={dots.compositions}>Compositions</h2>
   {music.compositions.map((c) => (
     <figure class="piece">
       <div class="video">
@@ -21,13 +37,13 @@ const writing = music.writing.filter((w) => showDrafts || !w.draft);
           allowfullscreen
         ></iframe>
       </div>
-      <figcaption><strong>{c.title}</strong>{c.note && <span> {c.note}</span>}</figcaption>
+      <figcaption>{c.title}{c.note && <span> {c.note}</span>}</figcaption>
     </figure>
   ))}
 
   {writing.length > 0 && (
     <>
-      <h2>Writing</h2>
+      <h2 id="writing" style={dots.writing}>Writing</h2>
       <ul class="entries">
         {writing.map((w) => (
           <li class="entry">
@@ -39,18 +55,14 @@ const writing = music.writing.filter((w) => showDrafts || !w.draft);
     </>
   )}
 
-  <h2>Favorites</h2>
-  {music.favorites.length ? (
-    <ol class="favorites">
-      {music.favorites.map((f) => <li>{f.url ? <a href={f.url}>{f.title}</a> : f.title}<span>{f.composer}</span></li>)}
-    </ol>
-  ) : <p class="placeholder">About ten pieces from the all-time playlist go here.</p>}
+  <h2 id="favorites" style={dots.favorites}>Favorites</h2>
+  {playerLists.favorites.tracks.length ? <TrackList list="favorites" /> : <p class="placeholder">About ten pieces from the all-time playlist go here.</p>}
 
-  <h2>Inspirations</h2>
+  <h2 id="inspirations" style={dots.inspirations}>Inspirations</h2>
   <p class="inspirations">{music.composers.join(', ')}.</p>
-  {music.also.length > 0 && <p class="also">Also: {music.also.join(', ')}</p>}
+  {music.genres.length > 0 && <p class="genres">{genres}</p>}
 
-  <h2>Playlists</h2>
+  <h2 id="playlists" style={dots.playlists}>Playlists</h2>
   <ul class="plain">
     {music.playlists.map((p) => <li><a href={p.url}>{p.label}</a></li>)}
   </ul>
@@ -63,11 +75,7 @@ const writing = music.writing.filter((w) => showDrafts || !w.draft);
   figcaption { margin-top: 0.6rem; }
   figcaption span { color: var(--muted); }
   .piece + .piece { margin-top: 2rem; }
-  .favorites { list-style: none; padding: 0; margin: 0; display: grid; gap: 0.6rem; }
-  .favorites li { display: flex; flex-direction: column; }
-  .favorites a { font-weight: 700; }
-  .favorites span { color: var(--muted); font-size: var(--text-small); }
   .inspirations { margin-bottom: 0.35rem; }
-  .also { color: var(--muted); font-size: var(--text-small); }
+  .genres { color: var(--muted); font-size: var(--text-small); }
   .plain { list-style: none; padding: 0; margin: 0; display: grid; gap: 0.35rem; }
 </style>

@@ -1,6 +1,6 @@
 ---
 // The footer at the end of the content column on every page: name and year on the left,
-// the outside links and the email address on the right.
+// the outside links, the CV, the email address and the old portfolio on the right.
 import { site } from '../site';
 const year = new Date().getFullYear();
 ---
@@ -8,6 +8,7 @@ const year = new Date().getFullYear();
   <p class="who"><b>{site.name}</b> <span>© {year}</span></p>
   <p class="elsewhere">
     {site.links.map((l) => <a href={l.url}>{l.label}</a>)}
+    <a href="/cv" data-astro-reload>CV</a>
     <span>{site.email}</span>
     <a href={site.oldPortfolio}>High school portfolio</a>
   </p>

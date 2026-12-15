@@ -1,199 +1,226 @@
 ---
-// "Working to" on the music page: a small YouTube player with the site's own controls (play/pause,
-// a dotted progress bar you can drag, previous/next) and the queue below it.
-// YouTube's terms require the video itself to stay visible and at least 200×200, so it is never hidden
-// or shrunk below that. Without JS, the queue is a plain list of links.
-import { workingTo, queue } from '../music';
+// The pop-up player (DESIGN.md, "Player"): a small window in the bottom-right corner that plays a track from
+// the Working to or Favorites list. It opens from the homepage Working to tile and from either list on the
+// music page (links with data-track-list and data-track-index), and lives in Base.astro with transition:persist,
+// so the same element and the same YouTube iframe carry on playing across pages. Without JS it never shows,
+// and the trigger links go where their href says.
+// The video is 356×200, YouTube's minimum for an embedded player, and is never hidden or shrunk.
+import { playerLists } from '../music';
+import sizes from '../assets/dithered.json';
 
-const youtubeId = (url: string) =>
-  (url.match(/[?&]v=([\w-]{11})/) ?? url.match(/youtu\.be\/([\w-]{11})/) ?? url.match(/\/(?:embed|shorts)\/([\w-]{11})/))?.[1];
-const tracks = [workingTo, ...queue]
-  .map((t) => ({ ...t, id: youtubeId(t.url) }))
-  .filter((t) => t.id);
+const wave = (sizes as Record<string, { w: number; h: number; method: string; spot: string | null; threshold: number }>)['player-wave'];
 ---
-<section id="working-to" class="player" aria-labelledby="working-to-title" data-tracks={JSON.stringify(tracks)}>
-  <h2 id="working-to-title">Working to</h2>
-
-  <div class="player-ui" hidden>
-    <div class="video"><div data-yt></div></div>
-    <p class="now-playing"><b data-title></b><span data-artist></span></p>
-    <div class="timeline">
-      <span class="time" data-current></span>
-      <div class="scrub">
-        <canvas class="track" aria-hidden="true"></canvas>
-        <input type="range" min="0" max="0" step="1" value="0" aria-label="Position in track" data-seek />
-      </div>
-      <span class="time end" data-duration></span>
-    </div>
+<div
+  class="player" role="region" aria-label="Music player" hidden
+  transition:persist="player" data-player
+  data-lists={JSON.stringify(playerLists)}
+  data-wave-w={wave.w} data-wave-h={wave.h} data-wave-method={wave.method}
+  data-wave-spot={wave.spot ?? ''} data-wave-threshold={wave.threshold}
+>
+  <div class="top">
+    <canvas class="wave" width={wave.w} height={wave.h} style={`width: ${wave.w}px; height: ${wave.h}px`} aria-hidden="true"></canvas>
+    <button type="button" class="close" aria-label="Close player" data-close>
+      <svg width="10" height="10" viewBox="0 0 5 5" shape-rendering="crispEdges" aria-hidden="true">
+        <path d="M0 0h1v1H0zM4 0h1v1H4zM1 1h1v1H1zM3 1h1v1H3zM2 2h1v1H2zM1 3h1v1H1zM3 3h1v1H3zM0 4h1v1H0zM4 4h1v1H4z" />
+      </svg>
+    </button>
+  </div>
+  <div class="video"><div data-yt></div></div>
+  <div class="bottom">
+    <p class="now"><span class="context" data-context></span><span class="title" data-title></span><span class="artist" data-artist></span></p>
     <p class="controls">
-      <button type="button" data-prev>Previous</button>
-      <button type="button" data-play class="play">Play</button>
-      <button type="button" data-next>Next</button>
+      <button type="button" class="framed" data-prev>Previous</button>
+      <button type="button" class="framed" data-next>Next</button>
     </p>
   </div>
-
-  <h3 class="queue-title">Queue</h3>
-  <ol class="queue">
-    {tracks.map((t, i) => (
-      <li><a href={t.url} data-index={i}>{t.title}</a><span>{t.artist}</span></li>
-    ))}
-  </ol>
-</section>
+  <p class="visually-hidden" aria-live="polite" data-announce></p>
+</div>
 
 <style>
-  .player { margin-bottom: 1rem; }
-  .player h2 { margin: 0 0 1.25rem; }
-  /* The video and its controls are one block, at most 480px wide and centered in the column. */
-  .player-ui { display: grid; gap: 10px; width: min(100%, 480px); margin: 0 auto 2.5rem; }
-  /* Still at least 200px tall at any width, as YouTube requires. */
-  .video { aspect-ratio: 16 / 9; min-height: 200px; background: var(--panel); }
-  .video :global(iframe) { width: 100%; height: 100%; border: 0; display: block; }
-  .now-playing { margin: 4px 0 0; display: flex; flex-wrap: wrap; gap: 0 12px; align-items: baseline; }
-  .now-playing span { color: var(--muted); font-size: var(--text-small); }
-
-  /* Elapsed time, the bar, total time: one line, so the bar reads as a timeline. */
-  .timeline { display: flex; align-items: center; gap: 10px; }
-  .time { flex: none; min-width: 4ch; color: var(--muted); font-size: var(--text-small); }
-  .time.end { text-align: right; }
-  .scrub { position: relative; flex: 1; min-width: 0; height: 16px; }
-  .track { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
-  .scrub input {
-    position: absolute; inset: 0; width: 100%; height: 100%; margin: 0;
-    appearance: none; -webkit-appearance: none; background: transparent; cursor: pointer;
+  .player {
+    position: fixed; right: 24px; bottom: 24px; z-index: 10;
+    width: 380px; padding: 12px; background: var(--panel-hover);
   }
-  .scrub input::-webkit-slider-runnable-track { background: transparent; height: 16px; }
-  .scrub input::-moz-range-track { background: transparent; height: 16px; }
-  .scrub input::-webkit-slider-thumb {
-    -webkit-appearance: none; appearance: none; width: 4px; height: 16px; border: 0; border-radius: 0; background: var(--ink);
+  .player:not([hidden]) { display: grid; gap: 12px; }
+  .top { display: flex; justify-content: space-between; align-items: center; }
+  .wave { display: block; image-rendering: pixelated; }
+  .close {
+    width: 32px; height: 32px; flex: none; display: grid; place-items: center;
+    padding: 0; border: 0; border-radius: 0; background: none; color: var(--muted); cursor: pointer;
   }
-  .scrub input::-moz-range-thumb { width: 4px; height: 16px; border: 0; border-radius: 0; background: var(--ink); }
+  .close svg { fill: currentColor; }
+  .close:hover { color: var(--ink); }
+  /* Exactly 356×200, centered. If the window is ever narrower than that, the video spills into the padding. */
+  .video { width: 356px; height: 200px; margin-inline: min(0px, calc((100% - 356px) / 2)); justify-self: center; background: var(--panel); }
+  .video :global(iframe) { width: 356px; height: 200px; border: 0; display: block; }
+  .bottom { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+  .now { margin: 0; min-width: 0; display: flex; flex-direction: column; }
+  .context, .artist { color: var(--muted); font-size: var(--text-small); }
+  .context { margin-bottom: 2px; }
+  .controls { margin: 0; flex: none; display: flex; gap: 8px; }
 
-  .controls { margin: 0; display: flex; gap: 20px; align-items: baseline; }
-  .controls button { font: inherit; color: var(--muted); background: none; border: 0; padding: 0; cursor: pointer; }
-  .controls .play { color: var(--ink); font-weight: 700; }
-  .controls button:hover {
-    text-decoration: underline; text-decoration-color: var(--accent);
-    text-decoration-thickness: 2px; text-underline-offset: 3px;
+  @media (max-width: 599px) {
+    .player { left: 16px; right: 16px; bottom: 0; width: auto; }
   }
-
-  /* One line per track: title left, artist right. The playing track is bold; the rest are regular. */
-  .queue-title { font-size: var(--text-ui); margin: 0 0 0.75rem; }
-  .queue { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; }
-  .queue li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0 1rem; }
-  .queue a[aria-current='true'] { font-weight: 700; }
-  .queue span { color: var(--muted); font-size: var(--text-small); }
 </style>
 
 <script>
-  import { onThemeChange } from '../lib/motion.js';
+  import { onPage, plainClick } from '../lib/page.js';
+  import { renderImage, grayFromRGBA } from '../lib/dither-core.js';
+  import { reducedMotion, currentTheme, onThemeChange } from '../lib/motion.js';
 
   type Track = { title: string; artist: string; url: string; id: string };
+  type Lists = Record<string, { label: string; tracks: Track[] }>;
   declare global { interface Window { YT?: any; onYouTubeIframeAPIReady?: () => void } }
 
-  const root = document.querySelector<HTMLElement>('#working-to');
+  const REST = 0.72; // the waveform's exposure while paused, as for the site's other images at rest
+  const SPEED = 24; // waveform scroll while playing, in image pixels per second
+
+  // This module runs once per visit. The element it finds is the persisted one, the same on every page.
+  const root = document.querySelector<HTMLElement>('[data-player]');
   if (root) {
-    const tracks: Track[] = JSON.parse(root.dataset.tracks!);
+    const lists: Lists = JSON.parse(root.dataset.lists!);
     const $ = <T extends HTMLElement>(sel: string) => root.querySelector<T>(sel)!;
-    const ui = $('.player-ui'), seek = $<HTMLInputElement>('[data-seek]'), canvas = $<HTMLCanvasElement>('.track');
-    const playBtn = $<HTMLButtonElement>('[data-play]');
-    const links = [...root.querySelectorAll<HTMLAnchorElement>('.queue a')];
-    let index = 0, player: any = null, ticker = 0, dragging = false;
+    let list: string | null = null, index = 0;
+    let player: any = null, ready = false, playing = false;
 
-    const fmt = (s: number) => {
-      s = Math.max(0, Math.floor(s || 0));
-      const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), sec = String(s % 60).padStart(2, '0');
-      return h ? `${h}:${String(m).padStart(2, '0')}:${sec}` : `${m}:${sec}`;
+    const track = () => lists[list!].tracks[index];
+
+    // Room under the page for the window, so it never covers the end of the content (the footer).
+    const space = document.createElement('style');
+    root.append(space);
+    const makeRoom = () => {
+      const need = root.hidden ? 0 : Math.ceil(innerHeight - root.getBoundingClientRect().top);
+      space.textContent = need ? `body { padding-bottom: ${need}px; }` : '';
+    };
+    new ResizeObserver(makeRoom).observe(root);
+    addEventListener('resize', makeRoom);
+
+    // The links for the loaded track, on whatever page is showing, get aria-current (and the filled ring).
+    const mark = () => {
+      for (const a of document.querySelectorAll<HTMLElement>('[data-track-list]')) {
+        const on = list !== null && a.dataset.trackList === list && +a.dataset.trackIndex! === index;
+        if (on) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current');
+      }
     };
 
-    // The progress bar: ink dots up to the playhead, sparser muted dots after it.
-    const drawTrack = () => {
-      const dpr = devicePixelRatio || 1, w = canvas.clientWidth, h = canvas.clientHeight;
-      canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
-      const ctx = canvas.getContext('2d')!, css = getComputedStyle(root);
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      ctx.clearRect(0, 0, w, h);
-      const max = +seek.max || 0, at = max ? (+seek.value / max) * w : 0, y = Math.round(h / 2) - 1;
-      ctx.fillStyle = css.getPropertyValue('--ink');
-      for (let x = 0; x < at; x += 3) ctx.fillRect(x, y, 2, 2);
-      ctx.fillStyle = css.getPropertyValue('--muted');
-      for (let x = Math.ceil(at / 6) * 6; x < w; x += 6) ctx.fillRect(x, y, 2, 2);
+    // The waveform: the player-wave source, shifted left (wrapping) and dithered again every frame while playing.
+    const d = root.dataset, W = +d.waveW!, H = +d.waveH!;
+    const canvas = $<HTMLCanvasElement>('.wave'), ctx = canvas.getContext('2d')!;
+    const frame = { gray: new Float32Array(W * H), opaque: new Uint8Array(W * H), w: W, h: H, method: d.waveMethod!, spot: d.waveSpot || null, threshold: +d.waveThreshold! };
+    let source: { gray: Float32Array; opaque: Uint8Array } | null = null, offset = 0, raf = 0, last: number | null = null;
+    const drawWave = () => {
+      if (!source) return;
+      const off = Math.floor(offset) % W;
+      for (let y = 0; y < H; y++)
+        for (let x = 0; x < W; x++) {
+          const i = y * W + x, j = y * W + ((x + off) % W);
+          frame.gray[i] = source.gray[j]; frame.opaque[i] = source.opaque[j];
+        }
+      ctx.putImageData(new ImageData(renderImage(frame, currentTheme(), playing ? 1 : REST), W, H), 0, 0);
     };
-
-    // Times stay blank until YouTube knows the length, which is once a video starts loading.
-    const showTimes = () => {
-      const known = +seek.max > 0;
-      $('[data-current]').textContent = known ? fmt(+seek.value) : '';
-      $('[data-duration]').textContent = known ? fmt(+seek.max) : '';
-      seek.setAttribute('aria-valuetext', `${fmt(+seek.value)} of ${fmt(+seek.max)}`);
-      drawTrack();
+    const loop = (ts: number) => {
+      if (last !== null) offset = (offset + ((ts - last) / 1000) * SPEED) % W;
+      last = ts;
+      drawWave();
+      raf = requestAnimationFrame(loop);
     };
+    const setPlaying = (on: boolean) => {
+      playing = on;
+      root.toggleAttribute('data-playing', on);
+      cancelAnimationFrame(raf); raf = 0; last = null;
+      if (on && !reducedMotion()) raf = requestAnimationFrame(loop);
+      else drawWave();
+    };
+    (async () => {
+      const img = new Image();
+      img.src = '/images/dithered/src/player-wave.png';
+      await img.decode();
+      const c = document.createElement('canvas');
+      c.width = W; c.height = H;
+      const cx = c.getContext('2d', { willReadFrequently: true })!;
+      cx.drawImage(img, 0, 0);
+      source = grayFromRGBA(cx.getImageData(0, 0, W, H).data, W, H);
+      drawWave();
+    })().catch(() => {});
+    onThemeChange(drawWave);
 
-    const showTrack = () => {
-      const t = tracks[index];
+    // YouTube's IFrame API, loaded the first time the player opens.
+    let api: Promise<void> | null = null;
+    const loadApi = () => (api ??= new Promise<void>((resolve) => {
+      if (window.YT?.Player) return resolve();
+      window.onYouTubeIframeAPIReady = () => resolve();
+      const s = document.createElement('script');
+      s.src = 'https://www.youtube.com/iframe_api';
+      document.head.append(s);
+    }));
+
+    const show = () => {
+      const t = track();
+      $('[data-context]').textContent = lists[list!].label;
       $('[data-title]').textContent = t.title;
       $('[data-artist]').textContent = t.artist;
-      links.forEach((a, i) => a.setAttribute('aria-current', String(i === index)));
-      seek.max = '0'; seek.value = '0';
-      showTimes();
+      $('[data-announce]').textContent = `Now playing: ${t.title}, ${t.artist}`;
+      mark();
     };
 
-    // While playing, the position updates four times a second on a timer (no frame loop).
-    const sync = () => {
-      if (!player || dragging) return;
-      seek.max = String(Math.floor(player.getDuration() || 0));
-      seek.value = String(Math.floor(player.getCurrentTime() || 0));
-      showTimes();
-    };
-    const setPlaying = (playing: boolean) => {
-      playBtn.textContent = playing ? 'Pause' : 'Play';
-      clearInterval(ticker);
-      if (playing) ticker = window.setInterval(sync, 250);
-      sync();
-    };
-
-    const load = (i: number, autoplay: boolean) => {
-      index = (i + tracks.length) % tracks.length;
-      showTrack();
-      if (autoplay) player.loadVideoById(tracks[index].id);
-      else player.cueVideoById(tracks[index].id);
-    };
-
-    // Previous restarts the track if it's more than 3 seconds in, as music players do.
-    $('[data-prev]').addEventListener('click', () => {
-      if (player.getCurrentTime() > 3) { player.seekTo(0, true); sync(); }
-      else load(index - 1, true);
-    });
-    $('[data-next]').addEventListener('click', () => load(index + 1, true));
-    playBtn.addEventListener('click', () => {
-      if (player.getPlayerState() === window.YT.PlayerState.PLAYING) player.pauseVideo();
-      else player.playVideo();
-    });
-    links.forEach((a, i) => a.addEventListener('click', (e) => { e.preventDefault(); load(i, true); }));
-
-    seek.addEventListener('input', () => { dragging = true; showTimes(); player.seekTo(+seek.value, false); });
-    seek.addEventListener('change', () => { dragging = false; player.seekTo(+seek.value, true); sync(); });
-
-    new ResizeObserver(drawTrack).observe(canvas);
-    onThemeChange(drawTrack);
-
-    // The controls only appear once YouTube's player is ready; until then (or if it never loads) the queue is plain links.
-    window.onYouTubeIframeAPIReady = () => {
-      player = new window.YT.Player(root.querySelector('[data-yt]'), {
-        host: 'https://www.youtube-nocookie.com',
-        videoId: tracks[0].id,
-        playerVars: { controls: 0, rel: 0, playsinline: 1 },
-        events: {
-          onReady: () => { ui.hidden = false; showTrack(); drawTrack(); },
-          onStateChange: (e: any) => {
-            const S = window.YT.PlayerState;
-            if (e.data === S.ENDED) load(index + 1, true);
-            else setPlaying(e.data === S.PLAYING || e.data === S.BUFFERING);
+    const play = (key: string, i: number) => {
+      const n = lists[key].tracks.length;
+      if (!n) return;
+      list = key; index = (i + n) % n;
+      root.hidden = false;
+      show();
+      makeRoom();
+      if (ready) { player.loadVideoById(track().id); return; }
+      if (player) return; // still starting; onReady loads whatever is current then
+      loadApi().then(() => {
+        player = new window.YT.Player(root.querySelector('[data-yt]'), {
+          host: 'https://www.youtube-nocookie.com',
+          width: 356, height: 200,
+          videoId: track().id,
+          playerVars: { autoplay: 1, rel: 0, playsinline: 1 },
+          events: {
+            onReady: () => {
+              ready = true;
+              const id = track().id;
+              if (player.getVideoData?.().video_id !== id) player.loadVideoById(id);
+              else player.playVideo();
+            },
+            onStateChange: (e: any) => {
+              const S = window.YT.PlayerState;
+              if (e.data === S.ENDED) next(1);
+              else if (e.data !== S.BUFFERING) setPlaying(e.data === S.PLAYING);
+            },
           },
-        },
+        });
       });
     };
-    const api = document.createElement('script');
-    api.src = 'https://www.youtube.com/iframe_api';
-    document.head.append(api);
+    const next = (step: number) => list !== null && play(list, index + step);
+
+    const close = () => {
+      if (ready) player.stopVideo();
+      root.hidden = true;
+      list = null;
+      setPlaying(false);
+      mark();
+      makeRoom();
+    };
+
+    $('[data-prev]').addEventListener('click', () => next(-1));
+    $('[data-next]').addEventListener('click', () => next(1));
+    $('[data-close]').addEventListener('click', close);
+
+    // Each page's trigger links, bound when it loads and released when it is swapped out.
+    onPage((cleanup) => {
+      const ctrl = new AbortController();
+      cleanup(() => ctrl.abort());
+      for (const a of document.querySelectorAll<HTMLAnchorElement>('a[data-track-list]'))
+        a.addEventListener('click', (e) => {
+          if (!plainClick(e)) return;
+          e.preventDefault();
+          play(a.dataset.trackList!, +a.dataset.trackIndex!);
+        }, { signal: ctrl.signal });
+      mark();
+    });
   }
 </script>

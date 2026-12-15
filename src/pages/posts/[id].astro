@@ -4,7 +4,7 @@
 import Page from '../../layouts/Page.astro';
 import { getCollection, render } from 'astro:content';
 import { visible, fmtDate } from '../../site';
-import { sectionLengths } from '../../lib/toc';
+import { sectionLengths, headingDots } from '../../lib/toc';
 
 export async function getStaticPaths() {
   const posts = await getCollection('posts', visible);
@@ -17,8 +17,12 @@ const lengths = sectionLengths(post.body ?? '');
 // The footnotes' own "Footnotes" heading isn't a section.
 const toc = headings.filter((h) => h.depth === 2 && h.slug !== 'footnote-label').map((h, i) => ({ id: h.slug, title: h.text, length: lengths[i] ?? 0 }));
 const { date, written } = post.data;
+// The headings come from Markdown, so their dot-row widths (global.css, `.page h2`) are set by id here.
+const dots = headingDots(toc.map((t) => t.length));
+const dotsCss = toc.map((t, i) => `.prose h2[id="${t.id}"] { ${dots[i]}; }`).join('\n');
 ---
-<Page reading toc={toc} title={post.data.title} description={post.data.summary}>
+<Page reading toc={toc} title={post.data.title} description={post.data.summary} image={`/og/posts/${post.id}.png`}>
+  {dotsCss && <style is:inline set:html={dotsCss}></style>}
   <div class="post">
     <article class="prose" data-post><Content /></article>
     <aside class="post-margin" data-margin>
@@ -50,40 +54,48 @@ const { date, written } = post.data;
 </style>
 
 <script>
+  import { onPage } from '../../lib/page.js';
+
   // At 1100px and wider, copy each footnote into the margin, level with the line that references it,
   // pushed down if the one above would overlap. Without JS, or narrower, footnotes stay at the end.
-  const article = document.querySelector<HTMLElement>('[data-post]');
-  const margin = document.querySelector<HTMLElement>('[data-margin]');
-  const wide = matchMedia('(min-width: 1100px)');
-
-  function layout() {
+  onPage((cleanup) => {
+    const article = document.querySelector<HTMLElement>('[data-post]');
+    const margin = document.querySelector<HTMLElement>('[data-margin]');
     if (!article || !margin) return;
-    margin.querySelectorAll('.sidenote').forEach((n) => n.remove());
-    const refs = [...article.querySelectorAll<HTMLAnchorElement>('a[data-footnote-ref]')];
-    article.classList.toggle('has-sidenotes', wide.matches && refs.length > 0);
-    if (!wide.matches) return;
-    const top0 = margin.getBoundingClientRect().top;
-    let floor = margin.querySelector('.dates')!.getBoundingClientRect().bottom - top0 + 16;
-    for (const ref of refs) {
-      const note = document.getElementById(decodeURIComponent(ref.hash.slice(1)));
-      if (!note) continue;
-      const side = document.createElement('div');
-      side.className = 'sidenote';
-      side.innerHTML = note.innerHTML;
-      side.querySelectorAll('[data-footnote-backref]').forEach((b) => b.remove());
-      const num = document.createElement('span');
-      num.className = 'num';
-      num.textContent = ref.textContent ?? '';
-      (side.firstElementChild ?? side).prepend(num);
-      margin.append(side);
-      const top = Math.max(ref.getBoundingClientRect().top - top0, floor);
-      side.style.top = `${top}px`;
-      floor = top + side.offsetHeight + 12;
-    }
-  }
+    const wide = matchMedia('(min-width: 1100px)');
+    let live = true;
 
-  layout();
-  wide.addEventListener('change', layout);
-  document.fonts.ready.then(layout);
-  if (article) new ResizeObserver(layout).observe(article);
+    function layout() {
+      if (!live) return;
+      margin!.querySelectorAll('.sidenote').forEach((n) => n.remove());
+      const refs = [...article!.querySelectorAll<HTMLAnchorElement>('a[data-footnote-ref]')];
+      article!.classList.toggle('has-sidenotes', wide.matches && refs.length > 0);
+      if (!wide.matches) return;
+      const top0 = margin!.getBoundingClientRect().top;
+      let floor = margin!.querySelector('.dates')!.getBoundingClientRect().bottom - top0 + 16;
+      for (const ref of refs) {
+        const note = document.getElementById(decodeURIComponent(ref.hash.slice(1)));
+        if (!note) continue;
+        const side = document.createElement('div');
+        side.className = 'sidenote';
+        side.innerHTML = note.innerHTML;
+        side.querySelectorAll('[data-footnote-backref]').forEach((b) => b.remove());
+        const num = document.createElement('span');
+        num.className = 'num';
+        num.textContent = ref.textContent ?? '';
+        (side.firstElementChild ?? side).prepend(num);
+        margin!.append(side);
+        const top = Math.max(ref.getBoundingClientRect().top - top0, floor);
+        side.style.top = `${top}px`;
+        floor = top + side.offsetHeight + 12;
+      }
+    }
+
+    layout();
+    wide.addEventListener('change', layout);
+    document.fonts.ready.then(layout);
+    const ro = new ResizeObserver(layout);
+    ro.observe(article);
+    cleanup(() => { live = false; wide.removeEventListener('change', layout); ro.disconnect(); });
+  });
 </script>

@@ -1,0 +1,42 @@
+---
+// A list of tracks on the music page (DESIGN.md, "Music page"): one line each, a pixel ring, the title in ink,
+// then ", " and the artist in muted. Each line links to the video, and with JS plays it in the pop-up player
+// (data-track-list and data-track-index name it there). The track the player has loaded gets the filled ring.
+import { playerLists, type ListKey } from '../music';
+
+interface Props { list: ListKey }
+const { list } = Astro.props;
+const { tracks } = playerLists[list];
+---
+<ol class="tracks">
+  {tracks.map((t, i) => (
+    <li>
+      <a href={t.url} data-track-list={list} data-track-index={i}>
+        <svg class="ring" width="10" height="10" viewBox="0 0 5 5" shape-rendering="crispEdges" aria-hidden="true">
+          <path class="ring-off" d="M1 0h3v1H1zM0 1h1v3H0zM4 1h1v3H4zM1 4h3v1H1z" />
+          <path class="ring-on" d="M1 0h3v1h1v3H4v1H1V4H0V1h1z" />
+        </svg>
+        <span class="text"><span class="t">{t.title}</span><span class="a">, {t.artist}</span></span>
+      </a>
+    </li>
+  ))}
+</ol>
+
+<style>
+  .tracks { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; }
+  /* The ring sits on the first line; a long title wraps under its own start, not under the ring. */
+  a { display: grid; grid-template-columns: 10px minmax(0, 1fr); column-gap: 10px; align-items: baseline; }
+  a:hover { text-decoration: none; }
+  a:hover .t {
+    text-decoration: underline; text-decoration-color: var(--accent);
+    text-decoration-thickness: 2px; text-underline-offset: 3px;
+  }
+  .ring { align-self: start; margin-top: calc((1.5em - 10px) / 2); }
+  .ring-off { fill: var(--muted); }
+  .ring-on { fill: var(--accent); display: none; }
+  a[aria-current='true'] .ring-off { display: none; }
+  a[aria-current='true'] .ring-on { display: inline; }
+  /* Title and artist share one run of text, so the artist follows the title's last line. */
+  .text { grid-column: 2; }
+  .a { color: var(--muted); }
+</style>

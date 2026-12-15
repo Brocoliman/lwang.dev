@@ -6,10 +6,10 @@ import Sidebar from '../components/Sidebar.astro';
 import type { TocItem } from '../lib/toc';
 import Footer from '../components/Footer.astro';
 
-interface Props { title?: string; description?: string; toc?: TocItem[] }
-const { title, description, toc } = Astro.props;
+interface Props { title?: string; description?: string; image?: string; toc?: TocItem[] }
+const { title, description, image, toc } = Astro.props;
 ---
-<Base title={title} description={description}>
+<Base title={title} description={description} image={image}>
   <div class="frame">
     <Sidebar toc={toc} />
     <div class="content">
