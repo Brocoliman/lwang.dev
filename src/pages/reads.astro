@@ -11,23 +11,25 @@ const toc = entries.map((e) => ({ id: e.id, title: e.data.title, length: entryLe
 ---
 <Page reading toc={toc} title="Reads" lede="Essays and talks with my opinions.">
   <section slot="head-margin" class="follow" id="follow" aria-labelledby="follow-title" data-follow>
-    <h2 id="follow-title"><button type="button" aria-expanded="false" aria-controls="follow-list">Favorite channels</button></h2>
-    <ul id="follow-list">
-      {site.follows.map((f) => (
-        <li><a href={f.url}>{f.name}</a><span class="meta">{f.kind} · {f.note}</span></li>
-      ))}
-    </ul>
-    <noscript><style>.follow ul { max-height: none !important; mask-image: none !important; }</style></noscript>
+    <h2 id="follow-title"><button type="button" aria-expanded="false" aria-controls="follow-body">Favorite channels</button></h2>
+    <div class="follow-body" id="follow-body">
+      <p class="names">{site.follows.map((f, i) => <>{i > 0 && ', '}<a href={f.url}>{f.name}</a></>)}</p>
+      <ul hidden>
+        {site.follows.map((f) => (
+          <li><a href={f.url}>{f.name}</a><span class="meta">{f.kind} · {f.note}</span></li>
+        ))}
+      </ul>
+    </div>
+    <noscript><style>.follow .names { display: none !important; } .follow ul { display: grid !important; } .follow button::after { content: none !important; }</style></noscript>
   </section>
 
   {entries.length ? <ReadList entries={entries} /> : <p class="lede">To be added soon.</p>}
 </Page>
 
 <style>
-  /* DESIGN.md, "Reading pages": channels and newsletters in the margin beside the header, set like an entry's
-     margin note: a name linking out over a muted line. Closed, only the heading and a fading glimpse of the
-     first name show, so the header stays its own height; opening it pushes the first entry down. */
-  .follow { position: relative; }
+  /* DESIGN.md, "Reading pages": channels and newsletters in the margin beside the header. Closed, it is one
+     line of names, so the header stays its own height; open, each name sits over a muted line like an entry's
+     margin note, and the first entry is pushed down. */
   .follow h2 { font-size: var(--text-ui); margin: 0 0 10px; }
   .follow button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
   .follow button::after {
@@ -37,39 +39,43 @@ const toc = entries.map((e) => ({ id: e.id, title: e.data.title, length: entryLe
   .follow button[aria-expanded='true']::after { transform: translateY(3px) rotate(-135deg); }
   .follow button:hover, .follow button:focus-visible { color: var(--accent); }
   .follow button:hover::after, .follow button:focus-visible::after { border-color: var(--accent); }
-  /* Closed, the whole glimpse opens the list too. */
-  .follow button[aria-expanded='false']::before { content: ''; position: absolute; inset: 0; }
-  .follow ul {
-    list-style: none; margin: 0; padding: 0; display: grid; gap: 10px;
-    overflow: hidden; max-height: 22px; transition: max-height 240ms ease-out;
-    mask-image: linear-gradient(#000, transparent 18px);
-  }
-  .follow ul.open { mask-image: none; }
+  .follow-body { overflow: hidden; }
+  .names { margin: 0; }
+  .follow ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+  .follow ul[hidden] { display: none; }
   .follow li { display: grid; gap: 2px; }
-  .follow a { justify-self: start; text-decoration: underline; text-decoration-color: var(--muted); text-underline-offset: 3px; }
+  .follow a { text-decoration: underline; text-decoration-color: var(--muted); text-underline-offset: 3px; }
+  .names a { white-space: nowrap; }
+  .follow li a { justify-self: start; }
   .follow a:hover { text-decoration-color: var(--accent); text-decoration-thickness: 2px; }
   .meta { color: var(--muted); font-size: var(--text-small); }
-  @media (prefers-reduced-motion: reduce) { .follow ul, .follow button::after { transition: none; } }
+  @media (prefers-reduced-motion: reduce) { .follow button::after { transition: none; } }
 </style>
 
 <script>
   import { onPage } from '../lib/page.js';
-  // Opens and closes Favorite channels. The list's open height is measured so max-height can tween to it;
-  // it opens by itself when the page is reached through #follow (the homepage's Follow link).
+  // Opens and closes Favorite channels: the line of names swaps for the full list, and the box's height tweens
+  // between the two. It opens by itself when the page is reached through #follow (the homepage's Follow link).
   onPage((cleanup) => {
     const box = document.querySelector<HTMLElement>('[data-follow]');
     if (!box) return;
     const button = box.querySelector('button')!;
-    const list = box.querySelector('ul')!;
-    const set = (open: boolean) => {
+    const body = box.querySelector<HTMLElement>('.follow-body')!;
+    const names = body.querySelector<HTMLElement>('.names')!;
+    const list = body.querySelector('ul')!;
+    const still = matchMedia('(prefers-reduced-motion: reduce)');
+    const set = (open: boolean, tween: boolean) => {
+      const from = body.offsetHeight;
       button.setAttribute('aria-expanded', String(open));
-      list.inert = !open;
-      list.classList.toggle('open', open);
-      list.style.maxHeight = open ? `${list.scrollHeight}px` : '';
+      names.hidden = open;
+      list.hidden = !open;
+      if (tween && !still.matches) {
+        body.animate({ height: [`${from}px`, `${body.offsetHeight}px`] }, { duration: 240, easing: 'ease-out' });
+      }
     };
-    const toggle = () => set(button.getAttribute('aria-expanded') !== 'true');
+    const toggle = () => set(button.getAttribute('aria-expanded') !== 'true', true);
     button.addEventListener('click', toggle);
     cleanup(() => button.removeEventListener('click', toggle));
-    set(location.hash === '#follow');
+    if (location.hash === '#follow') set(true, false);
   });
 </script>
