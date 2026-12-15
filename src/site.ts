@@ -16,6 +16,11 @@ export const site = {
     { label: 'LinkedIn', url: 'https://www.linkedin.com/in/lucas-wang-85aa6b329/' },
     { label: 'Google Scholar', url: 'https://scholar.google.com/citations?user=mj9ViugAAAAJ&hl=en&oi=sra' },
   ],
+  // Channels and newsletters I follow, listed under "Follow" at the end of /reads/.
+  follows: [
+    { name: 'bycloud', url: 'https://www.youtube.com/@bycloudAI', kind: 'YouTube', note: 'Down-to-earth breakdowns of new LLM papers.' },
+    { name: 'Welch Labs', url: 'https://www.youtube.com/@WelchLabs', kind: 'YouTube', note: 'Animated deep dives into how models work, from JEPA to world models.' },
+  ],
   // lwang.dev/cv redirects here (astro.config.mjs).
   cv: 'https://drive.google.com/file/d/13tZmYCQINCc5MoM5BidR_Jeu7VaXdCP1/view?usp=sharing',
   oldPortfolio: 'https://lucas-wang-brocolimanx.webflow.io/',

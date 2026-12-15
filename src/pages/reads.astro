@@ -1,14 +1,37 @@
 ---
 import Page from '../layouts/Page.astro';
 import ReadList from '../components/ReadList.astro';
+import Rule from '../components/Rule.astro';
 import { getCollection } from 'astro:content';
-import { visible } from '../site';
+import { site, visible } from '../site';
 import { entryLength } from '../lib/toc';
 
 const entries = (await getCollection('reads', visible)).sort((a, b) => b.data.read.valueOf() - a.data.read.valueOf());
-// One table-of-contents row per entry, sized by its title and take.
-const toc = entries.map((e) => ({ id: e.id, title: e.data.title, length: entryLength(e) }));
+// One table-of-contents row per entry, sized by its title and take, then one for Follow.
+const toc = [
+  ...entries.map((e) => ({ id: e.id, title: e.data.title, length: entryLength(e) })),
+  { id: 'follow', title: 'Follow', length: site.follows.map((f) => `${f.name} ${f.kind} ${f.note}`).join(' ').length },
+];
 ---
 <Page reading toc={toc} title="Reads" lede="Essays and talks with my opinions.">
   {entries.length ? <ReadList entries={entries} /> : <p class="lede">To be added soon.</p>}
+
+  <Rule />
+  <section class="follow" aria-labelledby="follow">
+    <h2 id="follow">Follow</h2>
+    <ul>
+      {site.follows.map((f) => (
+        <li><a href={f.url}>{f.name}</a><span class="meta">{f.kind} · {f.note}</span></li>
+      ))}
+    </ul>
+  </section>
 </Page>
+
+<style>
+  /* DESIGN.md, "Reads": channels and newsletters, a name linking out over a muted line. */
+  .follow ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 1rem; }
+  .follow li { display: grid; gap: 2px; }
+  .follow a { justify-self: start; text-decoration: underline; text-decoration-color: var(--muted); text-underline-offset: 3px; }
+  .follow a:hover { text-decoration-color: var(--accent); text-decoration-thickness: 2px; }
+  .meta { color: var(--muted); }
+</style>
