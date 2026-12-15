@@ -22,7 +22,7 @@ npm run dither                                # regenerate dithered images after
 - `src/components/Rule.astro` draws the dotted rule between consecutive entries and sections. A post's `##` headings draw their own (`.prose h2::before`).
 - Whole dots: every dot row and rule is `5n − 2` px wide. All of that math is in `src/lib/dots.js` (`fitDots`, `proportionalDots`, `fitRules`). Never hard-code a dot width anywhere else.
 - Sidebar dot table of contents: `Sidebar.astro`, fed by the `toc` prop that pages pass to `Page`.
-- Dithering: `src/lib/dither-core.js` holds pure functions shared by `scripts/dither.mjs` (build time) and `Dither.astro` (live canvases). Sources are in `src/assets/dither-src/`, settings in `dither.config.json`. Generated output (`public/images/dithered/`, `src/assets/dithered.json`, `public/og/`) is gitignored.
+- Dithering: `src/lib/dither-core.js` holds pure functions shared by `scripts/dither.mjs` (build time) and `Dither.astro` (live canvases). Sources are in `src/assets/dither-src/`, settings in `dither.config.json`. An optional `spotMap` image sets the share of colored dots per pixel (the Honing logo's radial cyan). Light-theme spot colors are vivid on purpose; they sit on black ink, not on the page. Generated output (`public/images/dithered/`, `src/assets/dithered.json`, `public/og/`) is gitignored.
 
 ## Gotchas
 - Navigation uses Astro's `<ClientRouter />`. Page scripts must register through `onPage(init)` from `src/lib/page.js` and hand teardown to `cleanup`, or they won't rerun after navigation and will leak listeners.

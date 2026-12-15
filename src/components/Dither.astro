@@ -6,7 +6,7 @@
 // live={false} keeps the plain <img>s, for images another script animates (Sun.astro).
 import sizes from '../assets/dithered.json';
 
-type Entry = { width: number; height: number; w: number; h: number; scale: number; method: string; spot: string | null; threshold: number };
+type Entry = { width: number; height: number; w: number; h: number; scale: number; method: string; spot: string | null; threshold: number; spotMap?: boolean };
 interface Props { name?: string; alt?: string; class?: string; eager?: boolean; live?: boolean }
 const { name, alt = '', class: cls, eager = false, live = true } = Astro.props;
 const size = name ? (sizes as Record<string, Entry>)[name] : undefined;
@@ -18,7 +18,7 @@ const loading = eager ? 'eager' : 'lazy';
     class="dither-box"
     data-dither={live ? name : undefined}
     data-w={size.w} data-h={size.h} data-scale={size.scale}
-    data-method={size.method} data-spot={size.spot ?? ''} data-threshold={size.threshold}
+    data-method={size.method} data-spot={size.spot ?? ''} data-threshold={size.threshold} data-spot-map={size.spotMap ? '' : undefined}
     data-alt={alt} data-class={cls ?? ''}
   >
     <img class:list={['dither dither-dark', cls]} src={`/images/dithered/${name}-dark.png`} alt={alt}
@@ -62,6 +62,7 @@ const loading = eager ? 'eager' : 'lazy';
     const image = {
       ...(torus ? renderTorus(w, TORUS_REST_SPIN) : await loadGray(name, w, h)),
       w, h, method: d.method!, spot: d.spot || null, threshold: +d.threshold!,
+      spotMap: 'spotMap' in d ? (await loadGray(`${name}-spot`, w, h)).gray : null,
     };
     if (signal.aborted) return; // the page was swapped out while the source loaded
 

@@ -25,9 +25,11 @@ Spot colors are used only inside dithered images and are baked in by the script.
 
 | Spot | Dark variant | Light variant |
 |---|---|---|
-| amber | #f0b44c | #8a5a00 |
-| cyan | #8fd3e8 | #1f6f8a |
-| rose | #e3879e | #a83a5a |
+| amber | #f0b44c | #f5a623 |
+| cyan | #8fd3e8 | #2bb5e6 |
+| rose | #e3879e | #ef5b86 |
+
+The light variants are vivid, not dark. In the light theme the dither is inverted, so a spot always sits inside a near-black field of ink dots, never on the light page; a dark color there reads as mud. They are not the light --accent, which stays #8a5a00 for underlines and focus on the light page.
 
 Pick a spot color per image, to suit the picture. Keep a rough balance across any one page so no color dominates.
 
@@ -129,13 +131,14 @@ src/components/Entry.astro, used for every list of entries: Reads and Paper note
   - method: "fs" (Floyd–Steinberg) or "bayer" (8×8 ordered).
   - spot: "amber", "cyan", "rose" or null.
   - threshold: 0–1. Pixels brighter than this become spot pixels.
+  - spotMap (optional): a grayscale image in dither-src/, resized to the output. Its value (0–1) is the share of the dots there that take the spot color, and it replaces the threshold, so color can fade across a shape without changing its dots. Which dots get the color follows the Bayer cell offset by (3, 5), so they spread evenly in both methods.
 - Output for each image, at width × scale with nearest-neighbor upscaling, as transparent PNG:
   - <name>-dark.png: dither the luminance g. Dots are --ink (dark). Dots where g > threshold get the spot's dark variant.
   - <name>-light.png: dither the inverted luminance 1 − g, so the image reads as a positive on a light background. Dots are --ink (light). Then, wherever the dark variant has a spot pixel, set that pixel to the spot's light variant. A highlight shows as the same colored shape in both themes.
 - Render with <img width height> at the displayed size and image-rendering: pixelated. Never scale with CSS by a non-integer factor. The same holds for the live canvases that replace them (see "Motion").
 - The dithering is one module of pure functions over typed arrays, src/lib/dither-core.js, used by both scripts/dither.mjs and the browser, so the static images and the live canvases can't drift apart.
-- The script also writes each image's resized grayscale source to public/images/dithered/src/<name>.png (gray in RGB, alpha strictly 0 or 255) for the canvases to dither live.
-- To color only part of a shape, give it a fine scatter of two close grays on either side of the threshold in the source. The Honing logo's verticals are 65% at 0.75 and 35% at 0.65 with the threshold at 0.7, so about two thirds of their dots turn cyan on hover while the center stroke (1.0) turns cyan entirely.
+- The script also writes each image's resized grayscale source to public/images/dithered/src/<name>.png (gray in RGB, alpha strictly 0 or 255) for the canvases to dither live, and its spot map, if any, to <name>-spot.png.
+- The Honing logo uses a spot map (honing-logo-spot.png): over the whole H, the share of cyan dots falls off radially from the H's top-right corner, from all of them there to 15% at 60px and beyond, so the top of the right bar is solid cyan and the bottom of the left bar barely tinted. 57% of the H's dots are cyan in all.
 - Don't dither video thumbnails or other photos for small slots: at 88px a photo turns into an unreadable mosaic. Dithers need a shape that reads at a glance (a logo, a torus, a waveform, hills).
 
 ## Music data

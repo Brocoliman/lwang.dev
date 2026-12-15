@@ -1,6 +1,6 @@
 [
   { "name": "now-hills", "source": "now-hills.png", "width": 105, "scale": 2, "method": "fs", "spot": "amber", "threshold": 0.9 },
-  { "name": "honing-logo", "source": "honing-logo.png", "width": 88, "scale": 1, "method": "bayer", "spot": "cyan", "threshold": 0.7 },
+  { "name": "honing-logo", "source": "honing-logo.png", "width": 88, "scale": 1, "method": "bayer", "spot": "cyan", "threshold": 0.9, "spotMap": "honing-logo-spot.png" },
   { "name": "modellabs-torus", "source": "modellabs-torus.png", "width": 88, "scale": 1, "method": "bayer", "spot": "amber", "threshold": 0.8 },
   { "name": "innocolor-plate", "source": "innocolor-plate.png", "width": 88, "scale": 1, "method": "bayer", "spot": "rose", "threshold": 0.74 },
   { "name": "raycaster-voxels", "source": "raycaster-voxels.png", "width": 88, "scale": 1, "method": "bayer", "spot": "amber", "threshold": 0.9 },

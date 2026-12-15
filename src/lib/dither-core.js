@@ -4,10 +4,12 @@
 
 // Must match --ink in src/styles/global.css.
 export const INK = { dark: [214, 214, 210], light: [24, 24, 24] };
+// The light variants are vivid, not dark: in the light theme a spot sits inside a near-black field of ink
+// dots, never on the light page, and a dark color there reads as mud.
 export const SPOTS = {
-  amber: { dark: [240, 180, 76], light: [138, 90, 0] },
-  cyan: { dark: [143, 211, 232], light: [31, 111, 138] },
-  rose: { dark: [227, 135, 158], light: [168, 58, 90] },
+  amber: { dark: [240, 180, 76], light: [245, 166, 35] },
+  cyan: { dark: [143, 211, 232], light: [43, 181, 230] },
+  rose: { dark: [227, 135, 158], light: [239, 91, 134] },
 };
 
 // Spot pixels only show once exposure is above this, so the color arrives last as an image develops.
@@ -79,16 +81,28 @@ export function paint(dots, spotMask, w, h, theme, spot, out = new Uint8ClampedA
 }
 
 /**
+ * Whether the dot at (x, y) takes the spot color, where `share` (0–1) of the dots should. Uses the Bayer cell
+ * offset from the one that places the dots, so the colored dots spread evenly instead of following the dot pattern.
+ */
+export const inSpotShare = (x, y, share) => bayerThreshold(x + 3, y + 5) < share;
+
+/**
  * One dithered image, as RGBA for the given theme and exposure.
  * Dark: dither the gray g; dots where g > threshold become spot pixels (once exposure > SPOT_MIN_EXPOSURE).
+ * With a `spotMap` (0–1 per pixel) the map decides instead: that share of the dots there become spot pixels,
+ * so color can fade across a shape without changing its dots.
  * Light: dither 1 − g so the image reads as a positive, then paint the dark variant's spot pixels.
  */
-export function renderImage({ gray, opaque, w, h, method, spot, threshold }, theme, exposure = 1, out) {
+export function renderImage({ gray, opaque, w, h, method, spot, threshold, spotMap = null }, theme, exposure = 1, out) {
   const darkDots = dither(gray, opaque, w, h, method, exposure);
   let spotMask = null;
   if (spot && exposure > SPOT_MIN_EXPOSURE) {
     spotMask = new Uint8Array(w * h);
-    for (let i = 0; i < w * h; i++) spotMask[i] = darkDots[i] && gray[i] > threshold ? 1 : 0;
+    for (let y = 0; y < h; y++)
+      for (let x = 0; x < w; x++) {
+        const i = y * w + x;
+        if (darkDots[i] && (spotMap ? inSpotShare(x, y, spotMap[i]) : gray[i] > threshold)) spotMask[i] = 1;
+      }
   }
   let dots = darkDots;
   if (theme === 'light') {
