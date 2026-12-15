@@ -20,7 +20,7 @@ const toc = entries.map((e) => ({ id: e.id, title: e.data.title, length: entryLe
         ))}
       </ul>
     </div>
-    <noscript><style>.follow .names { display: none !important; } .follow ul { display: grid !important; } .follow button::after { content: none !important; }</style></noscript>
+    <noscript><style>.head-margin { height: auto !important; } .follow .names { display: none !important; } .follow ul { display: grid !important; } .follow button::after { content: none !important; }</style></noscript>
   </section>
 
   {entries.length ? <ReadList entries={entries} /> : <p class="lede">To be added soon.</p>}
@@ -29,8 +29,8 @@ const toc = entries.map((e) => ({ id: e.id, title: e.data.title, length: entryLe
 <style>
   /* DESIGN.md, "Reading pages": channels and newsletters in the margin beside the header. Closed, it is one
      line of names, so the header stays its own height; open, each name sits over a muted line like an entry's
-     margin note. Wide, the open list hangs into the margin column and pushes only the first entry's margin
-     note down (the script sets its margin-top); narrow, it pushes the first entry down. */
+     margin note. Wide, it hangs into the margin column and pushes only the first entry's margin note down
+     (the script sets its margin-top); narrow, it pushes the first entry down. */
   .follow h2 { font-size: var(--text-ui); margin: 0 0 10px; }
   .follow button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
   .follow button::after {
@@ -59,9 +59,9 @@ const toc = entries.map((e) => ({ id: e.id, title: e.data.title, length: entryLe
 <script>
   import { onPage } from '../lib/page.js';
   // Opens and closes Favorite channels: the line of names swaps for the full list, and the box's height tweens
-  // between the two. Wide, the box keeps its closed height so the header doesn't grow, and the first entry's
-  // margin note moves down by what the list adds. It opens by itself when the page is reached through #follow
-  // (the homepage's Follow link).
+  // between the two. Wide, the box takes no room in the header (Page.astro), so the first entry's margin note is
+  // kept 40px below it (the column gap) by a margin-top, which tweens with the box. It opens by
+  // itself when the page is reached through #follow (the homepage's Follow link).
   onPage((cleanup) => {
     const box = document.querySelector<HTMLElement>('[data-follow]');
     if (!box) return;
@@ -69,44 +69,38 @@ const toc = entries.map((e) => ({ id: e.id, title: e.data.title, length: entryLe
     const body = box.querySelector<HTMLElement>('.follow-body')!;
     const names = body.querySelector<HTMLElement>('.names')!;
     const list = body.querySelector('ul')!;
+    // The note sticks, so its unpushed place is read from its heading, which it is level with.
+    const title = document.querySelector<HTMLElement>('.entry .entry-title');
     const note = document.querySelector<HTMLElement>('.entry .entry-margin');
     const still = matchMedia('(prefers-reduced-motion: reduce)');
     const wide = matchMedia('(min-width: 1100px)');
-    let closedBox = 0;
-    let push = 0;
-    const place = () => {
-      const on = push > 0 && wide.matches;
-      box.style.height = on ? `${closedBox}px` : '';
-      if (note) note.style.marginTop = on ? `${push}px` : '';
+    // Sets the note's margin-top from the box's height as laid out now (its end height, before any tween).
+    const place = (tween: boolean) => {
+      if (!note || !title) return;
+      const push = Math.max(0, box.getBoundingClientRect().top + box.offsetHeight + 40 - title.getBoundingClientRect().top);
+      if (!tween || still.matches) note.style.transition = 'none';
+      note.style.marginTop = wide.matches && push > 0 ? `${push}px` : '';
+      if (!tween || still.matches) requestAnimationFrame(() => { note.style.transition = ''; });
     };
     const set = (open: boolean, tween: boolean) => {
       const from = body.offsetHeight;
-      if (open) closedBox = box.offsetHeight;
       button.setAttribute('aria-expanded', String(open));
       names.hidden = open;
       list.hidden = !open;
-      push = open ? body.offsetHeight - from : 0;
-      if (!tween || still.matches) {
-        // At once: no tween for the box, and none for the note either.
-        if (note) note.style.transition = 'none';
-        place();
-        if (note) requestAnimationFrame(() => { note.style.transition = ''; });
-        return;
+      place(tween);
+      if (tween && !still.matches) {
+        body.animate({ height: [`${from}px`, `${body.offsetHeight}px`] }, { duration: 240, easing: 'ease-out' });
       }
-      // Closing, the box stays at its closed height until the list has shrunk back into it; freed any sooner,
-      // it would take the list's full height for the length of the tween and push the main column down.
-      if (open) place();
-      else if (note) note.style.marginTop = '';
-      body.animate({ height: [`${from}px`, `${body.offsetHeight}px`] }, { duration: 240, easing: 'ease-out' })
-        .finished.then(() => { if (!push) place(); }, () => {});
     };
     const toggle = () => set(button.getAttribute('aria-expanded') !== 'true', true);
+    const settle = () => place(false);
     button.addEventListener('click', toggle);
-    wide.addEventListener('change', place);
+    wide.addEventListener('change', settle);
     cleanup(() => {
       button.removeEventListener('click', toggle);
-      wide.removeEventListener('change', place);
+      wide.removeEventListener('change', settle);
     });
-    if (location.hash === '#follow') set(true, false);
+    set(location.hash === '#follow', false);
+    document.fonts.ready.then(settle);
   });
 </script>

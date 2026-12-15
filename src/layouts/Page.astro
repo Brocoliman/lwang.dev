@@ -2,8 +2,10 @@
 // Inner pages inside the frame. `reading` pages (every page that lists entries, and posts) use the content
 // column's full 980px for a 660px text column and a 280px margin; everything on them that isn't an entry or a
 // post stays in the 660px column. The others keep one 660px column.
-// A `head-margin` slot fills the margin beside the page header on reading pages (Reads' Follow list); below
-// 1100px it folds under the lede.
+// A `head-margin` slot fills the margin beside the page header on reading pages (Reads' Favorite channels).
+// At 1100px and wider it takes no height, so it never makes the header taller: whatever runs past the header
+// hangs into the margin column, and the page moves its first margin note out of the way. Below 1100px it
+// folds under the lede.
 // `toc` lists the sections for the sidebar, which shows it when there are two or more. Rules between
 // sections and entries (Rule.astro) are refit to their column here.
 import Frame from './Frame.astro';
@@ -37,7 +39,7 @@ const { title, lede, description, image, toc, reading = false } = Astro.props;
       grid-template-columns: minmax(0, 660px) 280px; grid-template-rows: auto 1fr;
     }
     .has-margin > :not(.head-margin) { grid-column: 1; }
-    .head-margin { grid-column: 2; grid-row: 1 / span 2; margin: 0; }
+    .head-margin { grid-column: 2; grid-row: 1 / span 2; margin: 0; height: 0; }
   }
   h1 { font-size: var(--text-title); line-height: 1.25; }
   .lede { color: var(--muted); margin: 0.4rem 0 0; }
