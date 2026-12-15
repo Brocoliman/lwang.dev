@@ -20,6 +20,7 @@ export const site = {
   follows: [
     { name: 'bycloud', url: 'https://www.youtube.com/@bycloudAI', kind: 'YouTube', note: 'Down-to-earth breakdowns of new LLM papers.' },
     { name: 'Welch Labs', url: 'https://www.youtube.com/@WelchLabs', kind: 'YouTube', note: 'Deep dives into fancy models and their creators.' },
+    { name: 'Goodfire', url: 'https://www.goodfire.com/', kind: 'Website', note: 'Steering representations.' },
   ],
   // lwang.dev/cv redirects here (astro.config.mjs).
   cv: 'https://drive.google.com/file/d/13tZmYCQINCc5MoM5BidR_Jeu7VaXdCP1/view?usp=sharing',

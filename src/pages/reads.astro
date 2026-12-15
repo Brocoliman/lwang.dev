@@ -86,12 +86,19 @@ const toc = entries.map((e) => ({ id: e.id, title: e.data.title, length: entryLe
       names.hidden = open;
       list.hidden = !open;
       push = open ? body.offsetHeight - from : 0;
-      if (note && !tween) note.style.transition = 'none';
-      place();
-      if (note && !tween) requestAnimationFrame(() => { note.style.transition = ''; });
-      if (tween && !still.matches) {
-        body.animate({ height: [`${from}px`, `${body.offsetHeight}px`] }, { duration: 240, easing: 'ease-out' });
+      if (!tween || still.matches) {
+        // At once: no tween for the box, and none for the note either.
+        if (note) note.style.transition = 'none';
+        place();
+        if (note) requestAnimationFrame(() => { note.style.transition = ''; });
+        return;
       }
+      // Closing, the box stays at its closed height until the list has shrunk back into it; freed any sooner,
+      // it would take the list's full height for the length of the tween and push the main column down.
+      if (open) place();
+      else if (note) note.style.marginTop = '';
+      body.animate({ height: [`${from}px`, `${body.offsetHeight}px`] }, { duration: 240, easing: 'ease-out' })
+        .finished.then(() => { if (!push) place(); }, () => {});
     };
     const toggle = () => set(button.getAttribute('aria-expanded') !== 'true', true);
     button.addEventListener('click', toggle);
