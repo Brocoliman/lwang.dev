@@ -2,6 +2,8 @@
 // Inner pages inside the frame. `reading` pages (every page that lists entries, and posts) use the content
 // column's full 980px for a 660px text column and a 280px margin; everything on them that isn't an entry or a
 // post stays in the 660px column. The others keep one 660px column.
+// A `head-margin` slot fills the margin beside the page header on reading pages (Reads' Follow list); below
+// 1100px it folds under the lede.
 // `toc` lists the sections for the sidebar, which shows it when there are two or more. Rules between
 // sections and entries (Rule.astro) are refit to their column here.
 import Frame from './Frame.astro';
@@ -12,9 +14,10 @@ const { title, lede, description, image, toc, reading = false } = Astro.props;
 ---
 <Frame title={title} description={description ?? lede} image={image} toc={toc}>
   <main class:list={['page', { reading }]}>
-    <header class="page-head">
+    <header class:list={['page-head', { 'has-margin': Astro.slots.has('head-margin') }]}>
       <h1>{title}</h1>
       {lede && <p class="lede">{lede}</p>}
+      {Astro.slots.has('head-margin') && <aside class="head-margin"><slot name="head-margin" /></aside>}
     </header>
     <slot />
   </main>
@@ -26,6 +29,16 @@ const { title, lede, description, image, toc, reading = false } = Astro.props;
   .reading > :global(:not(.entry, .post)) { max-width: 660px; }
   .page-head { max-width: 660px; margin-bottom: 40px; }
   .reading .page-head { margin-bottom: 64px; }
+  .head-margin { margin-top: 24px; }
+  @media (min-width: 1100px) {
+    /* The same columns as an entry: the header in the text column, the slot in the margin level with the title. */
+    .reading > .page-head.has-margin {
+      max-width: none; display: grid; column-gap: 40px;
+      grid-template-columns: minmax(0, 660px) 280px; grid-template-rows: auto 1fr;
+    }
+    .has-margin > :not(.head-margin) { grid-column: 1; }
+    .head-margin { grid-column: 2; grid-row: 1 / span 2; margin: 0; }
+  }
   h1 { font-size: var(--text-title); line-height: 1.25; }
   .lede { color: var(--muted); margin: 0.4rem 0 0; }
 </style>

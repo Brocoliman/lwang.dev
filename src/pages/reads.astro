@@ -1,37 +1,34 @@
 ---
 import Page from '../layouts/Page.astro';
 import ReadList from '../components/ReadList.astro';
-import Rule from '../components/Rule.astro';
 import { getCollection } from 'astro:content';
 import { site, visible } from '../site';
 import { entryLength } from '../lib/toc';
 
 const entries = (await getCollection('reads', visible)).sort((a, b) => b.data.read.valueOf() - a.data.read.valueOf());
-// One table-of-contents row per entry, sized by its title and take, then one for Follow.
-const toc = [
-  ...entries.map((e) => ({ id: e.id, title: e.data.title, length: entryLength(e) })),
-  { id: 'follow', title: 'Follow', length: site.follows.map((f) => `${f.name} ${f.kind} ${f.note}`).join(' ').length },
-];
+// One table-of-contents row per entry, sized by its title and take.
+const toc = entries.map((e) => ({ id: e.id, title: e.data.title, length: entryLength(e) }));
 ---
 <Page reading toc={toc} title="Reads" lede="Essays and talks with my opinions.">
-  {entries.length ? <ReadList entries={entries} /> : <p class="lede">To be added soon.</p>}
-
-  <Rule />
-  <section class="follow" aria-labelledby="follow">
-    <h2 id="follow">Follow</h2>
+  <section slot="head-margin" class="follow" id="follow" aria-labelledby="follow-title">
+    <h2 id="follow-title">Follow</h2>
     <ul>
       {site.follows.map((f) => (
         <li><a href={f.url}>{f.name}</a><span class="meta">{f.kind} · {f.note}</span></li>
       ))}
     </ul>
   </section>
+
+  {entries.length ? <ReadList entries={entries} /> : <p class="lede">To be added soon.</p>}
 </Page>
 
 <style>
-  /* DESIGN.md, "Reads": channels and newsletters, a name linking out over a muted line. */
-  .follow ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 1rem; }
+  /* DESIGN.md, "Reading pages": channels and newsletters in the margin beside the header, set like an entry's
+     margin note: a name linking out over a muted line. */
+  .follow h2 { font-size: var(--text-ui); margin: 0 0 10px; }
+  .follow ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
   .follow li { display: grid; gap: 2px; }
   .follow a { justify-self: start; text-decoration: underline; text-decoration-color: var(--muted); text-underline-offset: 3px; }
   .follow a:hover { text-decoration-color: var(--accent); text-decoration-thickness: 2px; }
-  .meta { color: var(--muted); }
+  .meta { color: var(--muted); font-size: var(--text-small); }
 </style>

@@ -70,6 +70,7 @@ Bold (700) is for headings only: page titles, section headings, entry headings, 
   - Now: column 1, rows 1–3. The live sky (see "Motion"), the city switch, then the lines in `site.now`, the first of which is "First-year at Yale studying computer science and math."
   - Row 1: Projects across columns 2–3, with the Publications link at the right of its heading; Working to in column 4.
   - Row 2: Paper notes, Posts and Reads, one column each, up to 3 items each, newest first.
+  - The Reads tile ends with a muted 13px line at the bottom of the tile: "Follow" (linking to /reads/#follow), then each name in `site.follows`, comma-separated, linking out. Each name stays on one line.
   - Row 3: Music across columns 2–4.
 - Projects shows its items in 3 columns, each with a dithered thumbnail above the text. Every project thumbnail is 88×88. Thumbnail and title are one link, so hovering either develops the image; only the title underlines.
 - Working to: the heading "Working to", the music-wave image, then the track's title (ink) and artist (muted), all one link. With JS a click plays `workingTo` in the pop-up player; without it the link goes to /music/#working-to. The image is 192px wide so it fits the column at exact 2× scale.
@@ -82,7 +83,7 @@ Bold (700) is for headings only: page titles, section headings, entry headings, 
 - The page title at --text-title, bold; the lede, if any, muted under it; then 64px (40px on Projects, Posts and Music) before the first entry or section.
 - Posts: the text column holds the post; the margin holds the date at the top ("Written …" and "Edited …" when there are both). At 1100px and wider, each footnote is shown in the margin level with the line that references it (pushed down if it would overlap the one above), and the list at the end is hidden. Narrower, or without JS, footnotes stay at the end.
 - Below 1100px the margin folds into the text column, and a post's date sits above its text.
-- Reads ends with a "Follow" section: a rule after the last entry, then an h2 and the channels and newsletters in `site.follows`, one per item with 1rem between them. Each item is its name (ink, underlined in --muted like the Projects citations, linking out) over a muted line, "{kind} · {note}". It sits in the 660px column, not the entry grid.
+- Reads has "Follow" beside its header: the channels and newsletters in `site.follows`, in the margin column level with the page title (Page.astro's `head-margin` slot, on the same 660px + 40px + 280px grid as an entry). It is a 14px bold heading, then one item per follow, 10px apart: the name (ink, underlined in --muted, linking out) over a muted 13px line, "{kind} · {note}". Below 1100px it folds under the lede, 24px down. It has no table-of-contents row.
 - A page's lede is optional: Reads, Posts and Music have one; Projects and Paper notes don't.
 - Prose uses --text-prose. Code blocks sit on --panel at --text-small.
 
@@ -111,7 +112,7 @@ src/components/Entry.astro, used for every list of entries: Reads and Paper note
 - Rules: n = floor((column width + 2) / 5) (`fitDots`). They are built at 658px for the 660px column; wherever the column is narrower (below 1100px, or between 1100px and 1280px) a ResizeObserver set up in Page.astro refits each one on load and on every resize.
 
 ### Dot table of contents
-- In the sidebar on any inner page with two or more sections: Reads (one row per entry, then Follow), Paper notes (one row per entry), a post (one row per h2; the footnotes' own heading is left out), Music (one per section) and Projects (Publications, one per main project, then Earlier). These are the only proportional dot rows on the site.
+- In the sidebar on any inner page with two or more sections: Reads and Paper notes (one row per entry), a post (one row per h2; the footnotes' own heading is left out), Music (one per section) and Projects (Publications, one per main project, then Earlier). These are the only proportional dot rows on the site.
 - A row is a link to the entry's anchor, with aria-label set to its title. It is drawn as a 3px-tall row of --muted dots on a 5px pitch (a repeating radial-gradient, the same one the rules use).
 - Each row's width is proportional to its entry's or section's text length, in whole dots (see "Whole dots").
 - As the page scrolls, the row for the entry at the middle of the viewport turns --accent (aria-current="location"). An IntersectionObserver watches the entries; no scroll listeners.
