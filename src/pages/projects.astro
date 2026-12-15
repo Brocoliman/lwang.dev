@@ -1,9 +1,10 @@
 ---
 import Page from '../layouts/Page.astro';
 import Dither from '../components/Dither.astro';
+import Entry from '../components/Entry.astro';
+import Rule from '../components/Rule.astro';
 import { getCollection, render } from 'astro:content';
 import { site } from '../site';
-import { headingDots } from '../lib/toc';
 
 // Newest first; within a year, published papers before manuscripts.
 const publications = (await getCollection('publications')).sort((a, b) =>
@@ -14,19 +15,18 @@ const earlier = all.filter((p) => p.data.section === 'earlier');
 const rendered = await Promise.all(main.map(async (p) => ({ p, Content: (await render(p)).Content })));
 const scholar = site.links.find((l) => l.label === 'Google Scholar')!;
 
-// The sections, with their text length for the dot rows and the table of contents: Publications, each main
-// project (its name is the heading, as on Reads), then Earlier.
+// The sections, with their text length for the table of contents: Publications, each main project (an entry,
+// its name the heading), then Earlier.
 const sections = [
   { id: 'publications', title: 'Publications', length: publications.map((p) => `${p.data.authors} ${p.data.title} ${p.data.venue}`).join(' ').length },
   ...main.map((p) => ({ id: p.id, title: p.data.title, length: `${p.data.title} ${p.data.summary} ${(p.body ?? '').trim()}`.length })),
   ...(earlier.length ? [{ id: 'earlier', title: 'Earlier', length: earlier.map((p) => `${p.data.title} ${p.data.summary}`).join(' ').length }] : []),
 ];
-const dots = Object.fromEntries(headingDots(sections.map((s) => s.length)).map((d, i) => [sections[i].id, d]));
 ---
-<Page title="Projects" toc={sections}>
+<Page reading title="Projects" toc={sections}>
   <section id="publications" class="publications" aria-labelledby="publications-title">
     <div class="section-head">
-      <h2 id="publications-title" style={dots.publications}>Publications</h2>
+      <h2 id="publications-title">Publications</h2>
       <a href={scholar.url}>{scholar.label}</a>
     </div>
     <ul class="citations">
@@ -36,46 +36,31 @@ const dots = Object.fromEntries(headingDots(sections.map((s) => s.length)).map((
     </ul>
   </section>
 
-  <ul class="entries main">
-    {rendered.map(({ p, Content }) => (
-      <li class="entry" id={p.id}>
-        <h2 class="project-title" style={dots[p.id]}>{p.data.title}</h2>
-        <p class="meta">{p.data.years}</p>
-        <Dither name={p.data.image} alt={p.data.imageAlt} class="shot" />
-        <div class="body"><p>{p.data.summary}</p><Content /></div>
-        {p.data.links.length > 0 && (
-          <ul class="links">{p.data.links.map((l) => <li><a href={l.url}>{l.label}</a></li>)}</ul>
-        )}
-      </li>
-    ))}
-  </ul>
+  {rendered.map(({ p, Content }) => (
+    <Entry id={p.id} title={p.data.title} rule when={p.data.years} links={p.data.links}>
+      <Dither name={p.data.image} alt={p.data.imageAlt} class="shot" />
+      <p>{p.data.summary}</p>
+      <Content />
+    </Entry>
+  ))}
 
   {earlier.length > 0 && (
     <>
-      <h2 id="earlier" style={dots.earlier}>Earlier</h2>
-      <ul class="entries earlier">
-        {earlier.map((p) => (
-          <li class="entry" id={p.id}>
-            <h3>{p.data.links[0] ? <a href={p.data.links[0].url}>{p.data.title}</a> : p.data.title}</h3>
-            <p class="meta">{p.data.years}</p>
-            <div class="body"><p>{p.data.summary}</p></div>
-          </li>
-        ))}
-      </ul>
+      <Rule />
+      <h2 id="earlier">Earlier</h2>
+      {earlier.map((p, i) => (
+        <Entry id={p.id} title={p.data.title} level={3} rule={i > 0} when={p.data.years} links={p.data.links}>
+          <p>{p.data.summary}</p>
+        </Entry>
+      ))}
     </>
   )}
 </Page>
 
 <style>
-  .entry :global(.shot) { margin: 0.4rem 0 0.9rem; }
-  /* Each project is a section: 56px above its dot row comes from the heading, so no gap or margin is added. */
-  .entries.main { gap: 0; }
-  /* A project's name is its section heading but reads as an item title, like a Reads entry: 17px, regular weight. */
-  .project-title { font-size: 1.0625rem; line-height: 1.35; font-weight: 400; margin-bottom: 0; }
+  :global(.entry-body .shot) { margin-bottom: 0.9rem; }
   .citations { list-style: none; margin: 0; padding: 0; display: grid; gap: 1rem; }
   .citations cite { font-style: normal; }
-  .earlier h3 a { text-decoration: underline; text-decoration-color: var(--muted); text-decoration-thickness: 1px; text-underline-offset: 3px; }
-  .earlier h3 a:hover { text-decoration-color: var(--accent); text-decoration-thickness: 2px; }
   .citations a { text-decoration: underline; text-decoration-color: var(--muted); text-underline-offset: 3px; }
   .citations a:hover { text-decoration-color: var(--accent); text-decoration-thickness: 2px; }
 </style>

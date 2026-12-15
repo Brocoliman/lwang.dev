@@ -19,6 +19,7 @@ A neutral, quiet interface. Character comes from 1-bit dithered images, with a l
 | --muted | #8f8f8a | #5e5e5a | Dates, meta, captions |
 | --accent | #f0b44c | #8a5a00 | Hover underline, focus ring, current table-of-contents row, the playing track's ring |
 | --quote | #b4b4af | #4f4f4b | Blockquote text (8.6:1 and 6.7:1 on --bg) |
+| --rule | #5a5a56 | #5a5a56 | The dots of the rule between entries and sections |
 
 Spot colors are used only inside dithered images and are baked in by the script. They are not CSS tokens.
 
@@ -35,11 +36,11 @@ Type (--measure is 660px, the text column):
 - --text-small: 0.8125rem (13px): dates, meta, captions
 - --text-ui: 0.875rem (14px): body of the interface, tile items, nav
 - --text-name: 0.9375rem (15px): site name, section headings (h2) on inner pages
-- --text-prose: 0.9375rem (15px), line-height 1.65: post bodies, project summaries, and Reads and Paper notes takes
+- --text-prose: 0.9375rem (15px), line-height 1.65: post bodies and entry bodies
 - --text-title: 1.5rem (24px), line-height 1.25: page titles
-- 17px (1.0625rem): entry titles on Reads and Paper notes
+- 18px (1.125rem), line-height 1.35, bold: entry headings (see "Entries")
 
-Bold (700) is for headings only: page titles, section headings, tile headings, the site name, the current nav section and the current table-of-contents title. Item titles everywhere (homepage tiles, project names, Reads and Paper notes entries, posts lists, favorites, compositions) are regular weight in ink, with their meta in --muted. No uppercase labels, and no letter-spacing declarations anywhere.
+Bold (700) is for headings only: page titles, section headings, entry headings, tile headings, the site name, the current nav section and the current table-of-contents title. Other item titles (homepage tiles, tracks, compositions) are regular weight in ink, with their meta in --muted. No uppercase labels, and no letter-spacing declarations anywhere.
 
 ## Layout
 ### Frame (every page)
@@ -73,38 +74,51 @@ Bold (700) is for headings only: page titles, section headings, tile headings, t
 - Music: Wanderer's Chronicles with its scoring ("For orchestra"), and "Inspirations", whose muted line lists `composers`, as many whole names as fit on one line.
 - The four-column grid needs a window at least 1260px wide (so the Working to column fits its image). Narrower, tiles stack in the order Now, Projects, Working to, Paper notes, Posts, Reads, Music, and project thumbnails sit to the left of their text.
 
-### Reading pages: Reads, Paper notes, posts
-- The content column becomes two columns: 660px of text, a 40px gap, and a 280px margin.
-- The page title at --text-title, bold; the lede, if any, muted under it; then 64px before the first entry.
-- Reads and Paper notes: each entry is one grid row, with an id anchor.
-  - Text column: the title at 17px, regular weight in ink (it is an h2, with its dot row above), then the take.
-  - Margin, level with the title's text (below its dot row): the author (ink, 14px), "Read {Mon D, YYYY}" (muted, 13px), and the source's domain (its hostname without "www."), muted and underlined, linking to the source.
-  - 56px between entries, above each dot row. No dividers.
-  - Draft entries with no take show only the Draft tag, no placeholder.
+### Reading pages
+- Every page that lists entries (Reads, Paper notes, Posts, Projects, Music) and every post. The content column becomes two columns: a text column of up to 660px, a 40px gap, and a 280px margin. The text column shrinks (`minmax(0, 660px)`) between 1100px and the 1280px where the frame reaches full width, so nothing scrolls sideways.
+- Everything on these pages that isn't an entry or a post (page header, section headings, track lists, the video, citations) stays in the 660px column.
+- The page title at --text-title, bold; the lede, if any, muted under it; then 64px (40px on Projects, Posts and Music) before the first entry or section.
 - Posts: the text column holds the post; the margin holds the date at the top ("Written …" and "Edited …" when there are both). At 1100px and wider, each footnote is shown in the margin level with the line that references it (pushed down if it would overlap the one above), and the list at the end is hidden. Narrower, or without JS, footnotes stay at the end.
-- Below 1100px the margin folds into the text column: an entry's margin lines become one muted line under its title, separated by commas, and a post's date sits above its text.
-- Blockquotes keep the mono face with no italics, indented 22px, in --quote.
-- Other inner pages (Projects, Posts list, Music) are one 660px column. A page's lede is optional: Reads, Posts and Music have one; Projects and Paper notes don't.
+- Below 1100px the margin folds into the text column, and a post's date sits above its text.
+- A page's lede is optional: Reads, Posts and Music have one; Projects and Paper notes don't.
 - Prose uses --text-prose. Code blocks sit on --panel at --text-small.
 
-### Section headings
-- Every h2 on an inner page (`.page h2` in global.css), including a post's headings and the Reads and Paper notes titles, has a dot row directly above it, drawn like a table-of-contents row.
-- On Projects, each main project's name is its section heading: an h2 at 17px, regular weight in ink, like a Reads title, with its years directly under it. Publications and Earlier are ordinary section headings; the Earlier projects stay items.
-- The row's width is proportional to the section's text length: 24px at least, 140px for the page's longest section (`headingDots` in src/lib/toc.ts). It is set as --dots on the heading; a post's Markdown headings get theirs from a small style block on the page, keyed by id.
-- 56px above the dot row, 10px between it and the heading, 16px below the heading. Section headings are 15px bold.
-- Drafts are marked with a muted, dashed 1px outline and the word "Draft" in muted. Never use the accent or a spot color for drafts.
+### Entries
+src/components/Entry.astro, used for every list of entries: Reads and Paper notes (through ReadList.astro), the Posts index, Projects (main and Earlier) and Writing on the Music page.
+- Each entry is one grid row with an `id` anchor: heading and body in the text column, the margin note in the margin column beside them.
+- Two variants, decided by whose words they are:
+  - Response (Reads, Paper notes): someone else's work, with my take on it. The heading is `<span class="on">On</span> “{title}”`: "On" regular weight in --muted, the quoted title bold in ink, with curly quotation marks. The font has no italics, so the quotation marks are what mark it as a title. The margin: the author (ink, 14px), a muted date line (13px), and the source's domain (its hostname without "www."), muted and underlined, linking to the source.
+  - Own (Posts, Projects, Music writing): my own work. The heading is the plain title, bold in ink, with no "On" and no quotation marks; on the Posts index it links to the post. The margin: the date or years, then any links, one per line. Anything an entry doesn't have is left out.
+- The date line on Reads follows the entry's `kind` (src/content.config.ts: article, talk, interview or podcast; article by default): "Read Dec 11, 2026", "Talk, watched …", "Interview, watched …", "Podcast, listened …". Paper notes always read "Read {date}".
+- Heading: 18px, line-height 1.35, and it may run the full text column. An entry directly in a page is an h2 (a table-of-contents target); one inside a section (Music's Writing, Projects' Earlier) is an h3.
+- Body: --text-prose at line-height 1.65, capped at 60ch (about 60 characters a line in the mono face), 16px below the heading. Blockquotes keep --quote and the mono face with no italics, indented 22px.
+- Margin notes stick. At 1100px and wider each note is `position: sticky; top: 56px; align-self: start` inside its own entry's row, level with the heading: it follows a long entry down the page and leaves when the entry ends, so it never overlaps the next note.
+- Below 1100px nothing sticks, and the margin folds under the heading as one muted line, its parts separated by commas; a project's links follow on their own lines, since their labels can contain commas.
+- Draft entries with no take show only the Draft tag, no placeholder. Drafts are marked with a muted, dashed 1px outline and the word "Draft" in muted. Never use the accent or a spot color for drafts.
+
+### Section headings and separators
+- Section headings (h2) on inner pages are 15px bold with 16px below them, and nothing above. On Projects, Publications and Earlier are sections and each main project is an entry; on Music each part is a section.
+- No dot row sits above any heading. Between consecutive entries, and between consecutive sections, there is one dotted rule instead (src/components/Rule.astro, `.rule` in global.css): 72px above it, 32px below it to the next heading, and nothing above the first entry or section.
+- The rule spans the text column only, never the margin, so a margin note stays beside its entry rather than inside a box: 132 dots (658px) in the 660px column. It is drawn like a table-of-contents row, in --rule, with aria-hidden="true".
+- A post's sections are its "## " headings, so each one but the post's first element draws the same rule above itself (`.prose h2::before`).
+
+### Whole dots
+- Every dot row and rule ends on a complete dot. Dots are 3px on a 5px pitch, so every width is 5n − 2 for a whole number of dots n. All the arithmetic is in src/lib/dots.js.
+- Table-of-contents rows: the proportional length rounded to a whole number of dots, 4 at least and 28 (138px) for the longest (`proportionalDots`). On hover they shrink to 6 dots (28px).
+- Rules: n = floor((column width + 2) / 5) (`fitDots`). They are built at 658px for the 660px column; wherever the column is narrower (below 1100px, or between 1100px and 1280px) a ResizeObserver set up in Page.astro refits each one on load and on every resize.
 
 ### Dot table of contents
-- In the sidebar on any inner page with two or more sections: Reads and Paper notes (one row per entry), a post (one row per h2; the footnotes' own heading is left out), Music (one per section) and Projects (Publications, one per main project, then Earlier).
-- A row is a link to the entry's anchor, with aria-label set to its title. It is drawn as a 3px-tall row of --muted dots on a 5px pitch (a repeating radial-gradient; the one gradient on the site).
-- Each row's width is proportional to its entry's or section's text length: 16px at least, 140px for the longest.
+- In the sidebar on any inner page with two or more sections: Reads and Paper notes (one row per entry), a post (one row per h2; the footnotes' own heading is left out), Music (one per section) and Projects (Publications, one per main project, then Earlier). These are the only proportional dot rows on the site.
+- A row is a link to the entry's anchor, with aria-label set to its title. It is drawn as a 3px-tall row of --muted dots on a 5px pitch (a repeating radial-gradient, the same one the rules use).
+- Each row's width is proportional to its entry's or section's text length, in whole dots (see "Whole dots").
 - As the page scrolls, the row for the entry at the middle of the viewport turns --accent (aria-current="location"). An IntersectionObserver watches the entries; no scroll listeners.
 - On hover or focus anywhere in the table, the rows shrink to 28px and each shows its title at --text-small, cut off with an ellipsis at the sidebar's width: the current one bold and ink, the others muted. With reduced motion, this happens without a transition.
 
 ## Links and focus
 - Links are --ink with no underline. On hover they get an underline: text-decoration-color var(--accent), 2px thick, 3px offset.
 - Exception: links inside prose (post bodies, project write-ups, Reads and Papers takes) keep a 1px --muted underline at rest, so they are not marked by color alone. On hover it becomes the 2px accent underline.
-- Links under an entry (a project's papers, code and site) and entry titles that go to another site (the Earlier projects) also keep that 1px --muted underline at rest. A project's links form a vertical list, one per line, because their labels can contain commas and would run together on one line.
+- An entry's margin links (a project's papers, repository and site) also keep that 1px --muted underline at rest. They form a vertical list, one per line, because their labels can contain commas and would run together on one line.
+- A link to a code repository is always labeled "Repository", never "Code".
 - :focus-visible gets a 2px solid var(--accent) outline with a 2px offset.
 
 ## Dithering
@@ -121,6 +135,7 @@ Bold (700) is for headings only: page titles, section headings, tile headings, t
 - Render with <img width height> at the displayed size and image-rendering: pixelated. Never scale with CSS by a non-integer factor. The same holds for the live canvases that replace them (see "Motion").
 - The dithering is one module of pure functions over typed arrays, src/lib/dither-core.js, used by both scripts/dither.mjs and the browser, so the static images and the live canvases can't drift apart.
 - The script also writes each image's resized grayscale source to public/images/dithered/src/<name>.png (gray in RGB, alpha strictly 0 or 255) for the canvases to dither live.
+- To color only part of a shape, give it a fine scatter of two close grays on either side of the threshold in the source. The Honing logo's verticals are 65% at 0.75 and 35% at 0.65 with the threshold at 0.7, so about two thirds of their dots turn cyan on hover while the center stroke (1.0) turns cyan entirely.
 - Don't dither video thumbnails or other photos for small slots: at 88px a photo turns into an unreadable mosaic. Dithers need a shape that reads at a glance (a logo, a torus, a waveform, hills).
 
 ## Music data
@@ -130,10 +145,11 @@ Bold (700) is for headings only: page titles, section headings, tile headings, t
 - `playerLists` builds the two lists the player plays from, "working-to" ([workingTo, ...queue]) and "favorites", keeping only entries with a YouTube URL.
 
 ## Music page
-Sections, each an h2 with its dot row: Working to, Compositions, Writing (only while it has entries to show), Favorites, Inspirations, Playlists.
+Sections, each an h2 with a rule between it and the one before: Working to, Compositions, Writing (only while it has entries to show), Favorites, Inspirations, Playlists.
 - Working to and Favorites are track lists (src/components/TrackList.astro): one line per track, a pixel ring, the title in ink, then ", " and the artist in muted. A long line wraps under the title's start, not under the ring. No subheads or grouping.
   - The ring is a 5×5 pixel ring at 2px per pixel, an inline 10×10 SVG with shape-rendering="crispEdges": the path `M1 0h3v1H1zM0 1h1v3H0zM4 1h1v3H4zM1 4h3v1H1z` in --muted. The track the player has loaded gets the filled shape `M1 0h3v1h1v3H4v1H1V4H0V1h1z` in --accent, and aria-current="true".
   - Each line links to its YouTube video; with JS a click plays it in the pop-up player instead.
+- Writing: Entry.astro entries (own variant, h3), with no margin note.
 - Compositions: each piece's YouTube embed at the column's width, its title in ink and its note in muted under it.
 - Inspirations: the composers line, then a muted --text-small line "Genres: …".
 - Playlists: a plain list of links, no rings.

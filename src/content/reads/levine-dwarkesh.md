@@ -2,6 +2,7 @@
 title: Sergey Levine on the Dwarkesh Podcast
 author: Sergey Levine and Dwarkesh Patel
 url: "https://www.youtube.com/watch?v=48pxVdmkMIE"
+kind: interview
 read: 2026-12-05
 ---
 I like Sergey Levine’s particular definition of ‘common sense’: the ability to know what is going to happen after an immediate action, without actually doing it or trial and error. With this definition, the refrain 'AI lacks common sense' becomes a lot more technical and verifiable.

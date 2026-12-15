@@ -2,6 +2,7 @@
 title: "Is Humanity Ready for the AI Revolution?"
 author: Demis Hassabis
 url: https://www.youtube.com/watch?v=tiCiL1ktwzk
+kind: interview
 read: 2026-12-07
 ---
 I think that we are still in the transition phase between having initially discovered the capabilities of AI and the many downstream effects of this technology. AI as a science has grown faster than its applications.

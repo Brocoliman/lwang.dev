@@ -1,0 +1,7 @@
+---
+// The dotted rule between consecutive entries and sections (DESIGN.md, "Separators"): whole dots across the
+// text column only, never into the margin. Its width is set for the 660px column at build time; Page.astro
+// refits every rule to its column with JS (src/lib/dots.js). Drawn in global.css, `.rule`.
+import { fitDots } from '../lib/dots.js';
+---
+<div class="rule" aria-hidden="true" style={`--rule-w: ${fitDots(660)}px`}></div>

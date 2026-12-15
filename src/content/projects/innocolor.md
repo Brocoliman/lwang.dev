@@ -10,5 +10,5 @@ links:
   - { label: "DaltNet, IEEE ICMI 2024", url: "https://www.researchgate.net/publication/382209331_Creation_of_DALT-NET_Deep_Learning_3D_Lookup_Table_Generation_Approach_to_Daltonization_for_Dichromatic_Vision" }
   - { label: "InnoColor, IEEE ICMI 2025", url: "https://www.researchgate.net/publication/395368307_Innocolor_a_Pioneering_Image_Recoloring_Framework_Driven_by_Salient_Attention_Networks" }
   - { label: "InnoColor Edge paper", url: "https://github.com/Brocoliman/InnoColor/blob/main/paper/innocolor-edge.pdf" }
-  - { label: Code, url: "https://github.com/Brocoliman/InnoColor" }
+  - { label: Repository, url: "https://github.com/Brocoliman/InnoColor" }
 ---

@@ -1,8 +1,9 @@
 ---
-// Inner pages inside the frame. `reading` pages (Reads, Paper notes, posts) use the content column's
-// full 980px for a 660px text column and a 280px margin; the others keep one 660px column.
-// Every h2 in it is a section heading with a dot row above it (global.css, `.page h2`), and `toc` lists the
-// sections for the sidebar, which shows it when there are two or more.
+// Inner pages inside the frame. `reading` pages (every page that lists entries, and posts) use the content
+// column's full 980px for a 660px text column and a 280px margin; everything on them that isn't an entry or a
+// post stays in the 660px column. The others keep one 660px column.
+// `toc` lists the sections for the sidebar, which shows it when there are two or more. Rules between
+// sections and entries (Rule.astro) are refit to their column here.
 import Frame from './Frame.astro';
 import type { TocItem } from '../lib/toc';
 
@@ -22,8 +23,15 @@ const { title, lede, description, image, toc, reading = false } = Astro.props;
 <style>
   .page { max-width: 660px; }
   .page.reading { max-width: none; }
+  .reading > :global(:not(.entry, .post)) { max-width: 660px; }
   .page-head { max-width: 660px; margin-bottom: 40px; }
   .reading .page-head { margin-bottom: 64px; }
   h1 { font-size: var(--text-title); line-height: 1.25; }
   .lede { color: var(--muted); margin: 0.4rem 0 0; }
 </style>
+
+<script>
+  import { onPage } from '../lib/page.js';
+  import { fitRules } from '../lib/dots.js';
+  onPage(fitRules);
+</script>

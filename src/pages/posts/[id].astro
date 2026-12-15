@@ -4,7 +4,7 @@
 import Page from '../../layouts/Page.astro';
 import { getCollection, render } from 'astro:content';
 import { visible, fmtDate } from '../../site';
-import { sectionLengths, headingDots } from '../../lib/toc';
+import { sectionLengths } from '../../lib/toc';
 
 export async function getStaticPaths() {
   const posts = await getCollection('posts', visible);
@@ -17,12 +17,8 @@ const lengths = sectionLengths(post.body ?? '');
 // The footnotes' own "Footnotes" heading isn't a section.
 const toc = headings.filter((h) => h.depth === 2 && h.slug !== 'footnote-label').map((h, i) => ({ id: h.slug, title: h.text, length: lengths[i] ?? 0 }));
 const { date, written } = post.data;
-// The headings come from Markdown, so their dot-row widths (global.css, `.page h2`) are set by id here.
-const dots = headingDots(toc.map((t) => t.length));
-const dotsCss = toc.map((t, i) => `.prose h2[id="${t.id}"] { ${dots[i]}; }`).join('\n');
 ---
 <Page reading toc={toc} title={post.data.title} description={post.data.summary} image={`/og/posts/${post.id}.png`}>
-  {dotsCss && <style is:inline set:html={dotsCss}></style>}
   <div class="post">
     <article class="prose" data-post><Content /></article>
     <aside class="post-margin" data-margin>
@@ -40,7 +36,7 @@ const dotsCss = toc.map((t, i) => `.prose h2[id="${t.id}"] { ${dots[i]}; }`).joi
   .post-margin :global(.sidenote) { display: none; }
 
   @media (min-width: 1100px) {
-    .post { grid-template-columns: 660px 280px; column-gap: 40px; align-items: start; }
+    .post { grid-template-columns: minmax(0, 660px) 280px; column-gap: 40px; align-items: start; }
     .post-margin { order: 0; position: relative; align-self: stretch; margin: 0; }
     .post-margin :global(.sidenote) {
       display: block; position: absolute; left: 0; right: 0;

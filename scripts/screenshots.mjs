@@ -132,6 +132,30 @@ function clipFailures() {
   return fails;
 }
 
+// Runs in the page. Every shown dot row and rule ends on a whole dot (its width is 5n − 2), and no rule
+// reaches past the text column into the margin.
+function dotFailures() {
+  const fails = [];
+  const rows = [
+    ...[...document.querySelectorAll('.toc-row .dots')].map((el) => ({ el, name: `toc row "${el.parentElement.getAttribute('aria-label')}"`, box: el.getBoundingClientRect() })),
+    ...[...document.querySelectorAll('.rule, .prose h2:not(:first-child)')].map((el) => {
+      const before = getComputedStyle(el, '::before'), r = el.getBoundingClientRect();
+      return { el, name: el.matches('.rule') ? `rule above "${(el.nextElementSibling?.textContent ?? '').trim().slice(0, 30)}"` : `rule above "${el.textContent.trim().slice(0, 30)}"`,
+        box: { left: r.left, width: parseFloat(before.width) }, rule: true };
+    }),
+  ];
+  for (const { el, name, box, rule } of rows) {
+    if (el.closest('[hidden]') || getComputedStyle(el).display === 'none' || !el.getClientRects().length) continue;
+    if ((box.width + 2) % 5 !== 0) fails.push(`${name}: ${box.width}px wide, not a whole number of dots`);
+    if (!rule) continue;
+    // The text column: the entry's heading spans it; elsewhere the page's own 660px column, or a post's prose.
+    const column = el.closest('.entry')?.querySelector('.entry-title') ?? el.closest('.prose') ?? document.querySelector('.page-head');
+    const right = column.getBoundingClientRect().right;
+    if (box.left + box.width > right + 0.5) fails.push(`${name}: ends at ${box.left + box.width}px, past the text column's ${right}px`);
+  }
+  return fails;
+}
+
 // Counts requestAnimationFrame calls, so a check can tell whether any frame loop is running.
 const countFrames = () => {
   window.__frames = 0;
@@ -259,7 +283,7 @@ async function tocChecks(base, failures) {
     await page.goto(base + '/reads/', { waitUntil: 'networkidle' });
     const where = `toc ${theme}`;
     await page.evaluate(() => {
-      const second = document.querySelectorAll('.read')[1];
+      const second = document.querySelectorAll('.entry')[1];
       scrollTo(0, second.getBoundingClientRect().top + scrollY - innerHeight / 2 + 40);
     });
     await page.mouse.move(700, 450);
@@ -278,6 +302,31 @@ async function tocChecks(base, failures) {
     await page.screenshot({ path: `${OUT}reads-scrolled-toc-hover-1440x900-${theme}.png` });
     const shown = await page.evaluate(() => [...document.querySelectorAll('.toc-title')].every((t) => getComputedStyle(t).opacity === '1'));
     if (!shown) failures.push(`${where}: titles don't show when the table of contents is hovered`);
+    await context.close();
+  }
+}
+
+// Reads at 1440×900, with the middle of the long Hassabis entry at the middle of the window: its margin note is
+// stuck 56px from the top, and the next entry's (Levine) is still below the window.
+async function stickyChecks(base, failures) {
+  for (const theme of THEMES) {
+    const context = await browser.newContext({ deviceScaleFactor: 1, viewport: { width: 1440, height: 900 } });
+    await context.addInitScript((t) => localStorage.setItem('theme', t), theme);
+    const page = await context.newPage();
+    await page.goto(base + '/reads/', { waitUntil: 'networkidle' });
+    const where = `sticky ${theme}`;
+    const m = await page.evaluate(() => {
+      const entry = document.getElementById('hassabis-ai-revolution');
+      const r = entry.getBoundingClientRect();
+      scrollTo(0, r.top + scrollY + r.height / 2 - innerHeight / 2);
+      const note = entry.querySelector('.entry-margin').getBoundingClientRect();
+      const next = document.querySelector('#levine-dwarkesh .entry-margin').getBoundingClientRect();
+      return { noteTop: note.top, nextTop: next.top, innerHeight };
+    });
+    if (Math.abs(m.noteTop - 56) > 0.5) failures.push(`${where}: the Hassabis note is ${m.noteTop}px from the top, not 56px`);
+    if (m.nextTop < m.innerHeight) failures.push(`${where}: the Levine note is already in view (${m.nextTop}px)`);
+    await page.mouse.move(700, 450);
+    await page.screenshot({ path: `${OUT}reads-sticky-1440x900-${theme}.png` });
     await context.close();
   }
 }
@@ -523,12 +572,13 @@ try {
   // The newest post linked from /posts/ stands in for "a post".
   const probe = await browser.newPage();
   await probe.goto(`${base}/posts/`);
-  const postHref = await probe.locator('.entry h3 a').first().getAttribute('href').catch(() => null);
+  const postHref = await probe.locator('.entry-title a').first().getAttribute('href').catch(() => null);
   await probe.close();
   const pages = [
     { key: 'home', path: '/' },
     { key: 'reads', path: '/reads/' },
     { key: 'papers', path: '/papers/' },
+    { key: 'posts', path: '/posts/' },
     ...(postHref ? [{ key: 'post', path: postHref }] : []),
     { key: 'music', path: '/music/' },
     { key: 'projects', path: '/projects/' },
@@ -566,6 +616,7 @@ try {
         for (const f of await page.evaluate(contrastFailures)) failures.push(`${where}: contrast ${f}`);
         for (const f of await page.evaluate(ditherFailures, theme)) failures.push(`${where}: dither ${f}`);
         for (const f of await page.evaluate(clipFailures)) failures.push(`${where}: ${f}`);
+        for (const f of await page.evaluate(dotFailures)) failures.push(`${where}: ${f}`);
       }
       await page.close();
     }
@@ -574,6 +625,7 @@ try {
 
   await motionChecks(base, failures);
   await tocChecks(base, failures);
+  await stickyChecks(base, failures);
   await skyChecks(base, failures);
 
   await playerChecks(base, failures);

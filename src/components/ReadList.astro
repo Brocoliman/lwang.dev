@@ -1,56 +1,20 @@
 ---
-// Reads and Paper notes entries (DESIGN.md, "Reading pages"): the title and take in the 660px text column,
-// and the author, read date and source in the 280px margin beside the title. Below 1100px the margin
-// folds under the title as one muted line.
-// Each title is an h2, so it gets a dot row sized like its table-of-contents row (entryLength).
+// Reads and Paper notes entries: responses to someone else's work (Entry.astro), newest first, with a rule
+// between each. The margin's date line follows a Read's `kind`; Paper notes are always "Read".
 import { render } from 'astro:content';
+import Entry from './Entry.astro';
 import { fmtDate } from '../site';
-import { sourceDomain, entryLength, headingDots } from '../lib/toc';
 
 interface Props { entries: any[] }
+const when: Record<string, string> = { article: 'Read', talk: 'Talk, watched', interview: 'Interview, watched', podcast: 'Podcast, listened' };
 const items = await Promise.all(Astro.props.entries.map(async (e) => ({ e, Content: (await render(e)).Content, empty: !e.body?.trim() })));
-const dots = headingDots(Astro.props.entries.map(entryLength));
 ---
-<div class="read-list">
-  {items.map(({ e, Content, empty }, i) => (
-    <article class="read" id={e.id}>
-      <h2 class="read-title" style={dots[i]}>{e.data.title}{e.data.draft && <span class="draft-tag">Draft</span>}</h2>
-      <p class="read-margin">
-        <span class="author">{e.data.author}</span>
-        <span class="when">Read {fmtDate(e.data.read)}</span>
-        {e.data.url && <a class="source" href={e.data.url}>{sourceDomain(e.data.url)}</a>}
-      </p>
-      {!(empty && e.data.draft) && (
-        <div class="entry"><div class="body">{empty ? <p class="placeholder">Take not written yet.</p> : <Content />}</div></div>
-      )}
-    </article>
-  ))}
-</div>
-
-<style>
-  /* 56px above each entry's dot row, as for every section heading. */
-  .read-list { display: grid; gap: 56px; }
-  .read { display: grid; grid-template-columns: minmax(0, 660px); grid-template-areas: 'title' 'margin' 'body'; }
-  /* An item title: regular weight, in ink. */
-  .read-title { grid-area: title; font-size: 1.0625rem; line-height: 1.35; font-weight: 400; margin: 0; }
-  .read .entry { grid-area: body; margin-top: 12px; }
-
-  /* Narrow: one muted line under the title, separated by commas. */
-  .read-margin { grid-area: margin; margin: 4px 0 0; color: var(--muted); font-size: var(--text-small); }
-  .read-margin > * + *::before { content: ', '; color: var(--muted); text-decoration: none; display: inline-block; white-space: pre; }
-  .source { color: var(--muted); text-decoration: underline; text-decoration-color: var(--muted); text-underline-offset: 3px; }
-  .source:hover { text-decoration-color: var(--accent); text-decoration-thickness: 2px; }
-
-  /* Wide: the margin column, aligned to the top of the title. */
-  @media (min-width: 1100px) {
-    .read {
-      grid-template-columns: 660px 280px; column-gap: 40px;
-      grid-template-areas: 'title margin' 'body margin';
-      grid-template-rows: auto 1fr;
-    }
-    /* Level with the title's text, below its dot row (3px, then 10px). */
-    .read-margin { margin: 0; display: flex; flex-direction: column; gap: 2px; align-self: start; padding-top: 15px; }
-    .read-margin > * + *::before { content: none; }
-    .author { color: var(--ink); font-size: var(--text-ui); }
-  }
-</style>
+{items.map(({ e, Content, empty }, i) => (
+  <Entry
+    response id={e.id} title={e.data.title} rule={i > 0} draft={e.data.draft}
+    author={e.data.author} when={`${when[e.data.kind ?? 'article']} ${fmtDate(e.data.read)}`} source={e.data.url}
+  >
+    {/* Draft entries with no take show only the Draft tag. */}
+    {!(empty && e.data.draft) && (empty ? <p class="placeholder">Take not written yet.</p> : <Content />)}
+  </Entry>
+))}

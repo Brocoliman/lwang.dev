@@ -34,9 +34,10 @@ const papers = defineCollection({
   schema: readSchema,
 });
 
+// `kind` sets the margin's date line: "Read …", "Talk, watched …", "Interview, watched …", "Podcast, listened …".
 const reads = defineCollection({
   loader: glob({ pattern: '**/*.md', base: './src/content/reads' }),
-  schema: readSchema,
+  schema: readSchema.extend({ kind: z.enum(['article', 'talk', 'interview', 'podcast']).default('article') }),
 });
 
 // Posts. `written` is the journal date for backlog posts; it shows as "Written … edited …".

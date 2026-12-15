@@ -1,0 +1,87 @@
+---
+// One entry in a list (DESIGN.md, "Entries"): Reads, Paper notes, the Posts index, Projects and the Music
+// page's Writing. One grid row: the heading and body in the 660px text column, a 40px gap, and the margin
+// note in the 280px column beside them. Below 1100px the margin folds under the heading.
+// Two variants, by whose words they are:
+// - response (Reads, Paper notes): someone else's work. The heading is `On “title”`; the font has no italics,
+//   so the curly quotation marks are what mark the title. The margin holds the author, `when` and the source.
+// - own (Posts, Projects, Music writing): the plain title, with `when` (a date or years) and any links.
+// `rule` puts a dotted rule above it, across the text column only: every entry but a list's first gets one.
+import Rule from './Rule.astro';
+import { sourceDomain } from '../lib/toc';
+
+type Link = { label: string; url: string };
+interface Props {
+  id: string;
+  title: string;
+  response?: boolean;
+  href?: string;
+  level?: 2 | 3;
+  rule?: boolean;
+  draft?: boolean;
+  author?: string;
+  when?: string;
+  source?: string;
+  links?: Link[];
+}
+const { id, title, response = false, href, level = 2, rule = false, draft = false, author, when, source, links = [] } = Astro.props;
+const Heading = `h${level}`;
+const facts = Boolean(author || when || source);
+// Rendered first so an entry whose body comes out empty (a draft with no take) gets no body at all.
+const body = Astro.slots.has('default') ? (await Astro.slots.render('default')).trim() : '';
+---
+<article class="entry" id={id}>
+  {rule && <Rule />}
+  <Heading class="entry-title">
+    {response ? <><span class="on">On</span> “{title}”</> : href ? <a href={href}>{title}</a> : title}
+    {draft && <span class="draft-tag">Draft</span>}
+  </Heading>
+  {(facts || links.length > 0) && (
+    <div class="entry-margin">
+      {facts && (
+        <p class="facts">
+          {author && <span class="author">{author}</span>}
+          {when && <span>{when}</span>}
+          {source && <a class="source" href={source}>{sourceDomain(source)}</a>}
+        </p>
+      )}
+      {links.length > 0 && <ul class="links">{links.map((l) => <li><a href={l.url}>{l.label}</a></li>)}</ul>}
+    </div>
+  )}
+  {body && <div class="entry-body" set:html={body} />}
+</article>
+
+<style>
+  .entry { display: grid; grid-template-columns: minmax(0, 660px); grid-template-areas: 'rule' 'title' 'margin' 'body'; }
+  .entry > :global(.rule) { grid-area: rule; }
+  .entry-title { grid-area: title; font-size: 1.125rem; line-height: 1.35; font-weight: 700; margin: 0; }
+  .on { font-weight: 400; color: var(--muted); }
+  /* 16px from the heading (or, narrow, from the margin line under it) to the body. */
+  .entry-body { grid-area: body; margin-top: 16px; }
+
+  /* Narrow: the margin is one muted line under the heading, its parts separated by commas. A project's links
+     follow on their own lines, since their labels can contain commas. */
+  .entry-margin { grid-area: margin; margin-top: 4px; color: var(--muted); font-size: var(--text-small); }
+  .facts { margin: 0; }
+  .facts > * + *::before { content: ', '; color: var(--muted); display: inline-block; white-space: pre; }
+  .source { color: var(--muted); text-decoration: underline; text-decoration-color: var(--muted); text-underline-offset: 3px; }
+  .source:hover { text-decoration-color: var(--accent); text-decoration-thickness: 2px; }
+  .links { list-style: none; padding: 0; margin: 4px 0 0; display: grid; gap: 2px; justify-items: start; }
+  .links a { text-decoration: underline; text-decoration-color: var(--muted); text-decoration-thickness: 1px; text-underline-offset: 3px; }
+  .links a:hover { text-decoration-color: var(--accent); text-decoration-thickness: 2px; }
+
+  /* Wide: the margin column, level with the heading. It sticks 56px from the top while its entry scrolls by and
+     leaves with it, so it never meets the next entry's note. */
+  @media (min-width: 1100px) {
+    .entry {
+      grid-template-columns: minmax(0, 660px) 280px; column-gap: 40px;
+      grid-template-areas: 'rule .' 'title margin' 'body margin';
+      grid-template-rows: auto auto 1fr;
+    }
+    .entry-margin { margin: 0; position: sticky; top: 56px; align-self: start; }
+    .facts { display: flex; flex-direction: column; gap: 2px; }
+    .facts > * + *::before { content: none; }
+    .author { color: var(--ink); font-size: var(--text-ui); }
+    .links { margin-top: 10px; gap: 4px; }
+  }
+</style>

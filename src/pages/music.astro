@@ -3,14 +3,15 @@ import Page from '../layouts/Page.astro';
 import TrackList from '../components/TrackList.astro';
 import { music, playerLists } from '../music';
 import { showDrafts } from '../site';
-import { headingDots } from '../lib/toc';
+import Entry from '../components/Entry.astro';
+import Rule from '../components/Rule.astro';
 
 const writing = music.writing.filter((w) => showDrafts || !w.draft);
 const genres = `Genres: ${music.genres.join(', ')}`;
 const chars = (...parts: (string | undefined)[]) => parts.join(' ').length;
 const trackChars = (key: keyof typeof playerLists) => chars(...playerLists[key].tracks.flatMap((t) => [t.title, t.artist]));
 
-// The sections, in order, with their text length for the dot rows and the table of contents.
+// The sections, in order, with their text length for the table of contents. A rule separates each from the last.
 const sections = [
   { id: 'working-to', title: 'Working to', length: trackChars('working-to') },
   { id: 'compositions', title: 'Compositions', length: chars(...music.compositions.flatMap((c) => [c.title, c.scoring, c.note])) },
@@ -19,13 +20,13 @@ const sections = [
   { id: 'inspirations', title: 'Inspirations', length: chars(music.composers.join(', '), genres) },
   { id: 'playlists', title: 'Playlists', length: chars(...music.playlists.map((p) => p.label)) },
 ];
-const dots = Object.fromEntries(headingDots(sections.map((s) => s.length)).map((d, i) => [sections[i].id, d]));
 ---
-<Page title="Music" lede="I compose for orchestra, mostly in a film and game music style." toc={sections}>
-  <h2 id="working-to" style={dots['working-to']}>Working to</h2>
+<Page reading title="Music" lede="I like to improvise and compose music; favorite genres in film/game orchestral and electronic." toc={sections}>
+  <h2 id="working-to">Working to</h2>
   <TrackList list="working-to" />
 
-  <h2 id="compositions" style={dots.compositions}>Compositions</h2>
+  <Rule />
+  <h2 id="compositions">Compositions</h2>
   {music.compositions.map((c) => (
     <figure class="piece">
       <div class="video">
@@ -43,26 +44,27 @@ const dots = Object.fromEntries(headingDots(sections.map((s) => s.length)).map((
 
   {writing.length > 0 && (
     <>
-      <h2 id="writing" style={dots.writing}>Writing</h2>
-      <ul class="entries">
-        {writing.map((w) => (
-          <li class="entry">
-            <h3>{w.url ? <a href={w.url}>{w.title}</a> : w.title}{w.draft && <span class="draft-tag">Draft</span>}</h3>
-            <div class="body"><p>{w.note}</p></div>
-          </li>
-        ))}
-      </ul>
+      <Rule />
+      <h2 id="writing">Writing</h2>
+      {writing.map((w, i) => (
+        <Entry id={`writing-${i + 1}`} title={w.title.trim()} href={w.url || undefined} level={3} rule={i > 0} draft={w.draft}>
+          <p>{w.note}</p>
+        </Entry>
+      ))}
     </>
   )}
 
-  <h2 id="favorites" style={dots.favorites}>Favorites</h2>
+  <Rule />
+  <h2 id="favorites">Favorites</h2>
   {playerLists.favorites.tracks.length ? <TrackList list="favorites" /> : <p class="placeholder">About ten pieces from the all-time playlist go here.</p>}
 
-  <h2 id="inspirations" style={dots.inspirations}>Inspirations</h2>
+  <Rule />
+  <h2 id="inspirations">Inspirations</h2>
   <p class="inspirations">{music.composers.join(', ')}.</p>
   {music.genres.length > 0 && <p class="genres">{genres}</p>}
 
-  <h2 id="playlists" style={dots.playlists}>Playlists</h2>
+  <Rule />
+  <h2 id="playlists">Playlists</h2>
   <ul class="plain">
     {music.playlists.map((p) => <li><a href={p.url}>{p.label}</a></li>)}
   </ul>

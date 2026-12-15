@@ -12,6 +12,8 @@
   --muted: #8f8f8a;
   --accent: #f0b44c;
   --quote: #b4b4af;
+  /* The dotted rule between entries and sections, in both themes. */
+  --rule: #5a5a56;
   /* The other theme's background and text, for the toggle's hover preview. */
   --flip-bg: #e8e8e5;
   --flip-ink: #181818;
@@ -93,32 +95,28 @@ canvas.dither { display: block; }
 }
 .framed:hover, .framed:focus-visible { background: var(--flip-bg); color: var(--flip-ink); }
 
-/* Section headings on inner pages: 15px bold, with a dot row 10px above sized by the section's length
-   (--dots, set where the heading is written; 24px to 140px). 56px above the dots, 16px below the heading.
-   The dots are drawn like the table of contents' rows in Sidebar.astro. */
-.page h2 { font-size: var(--text-name); margin: 56px 0 16px; }
-.page h2::before {
-  content: ''; display: block; width: var(--dots, 24px); max-width: 100%; margin-bottom: 10px;
-  height: 3px;
-  background-image: radial-gradient(circle at 1.5px 1.5px, var(--muted) 1.25px, transparent 1.5px);
-  background-size: 5px 3px; background-repeat: repeat-x;
-}
+/* Section headings on inner pages: 15px bold, 16px above their content. Nothing sits above a heading: a rule
+   (below) separates it from the section before. */
+.page h2 { font-size: var(--text-name); margin: 0 0 16px; }
 /* A heading with a link at its right (Publications and Google Scholar). */
-.section-head { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; margin: 56px 0 16px; }
+.section-head { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; margin: 0 0 16px; }
 .section-head h2 { margin: 0; }
 
-.entries { list-style: none; padding: 0; margin: 0; display: grid; gap: 2rem; }
-/* Item titles are regular weight in ink; bold is for headings only. */
-.entry h3 { font-size: var(--text-ui); font-weight: 400; }
-.entry .meta { color: var(--muted); font-size: var(--text-small); margin: 0.15rem 0 0.6rem; }
-.entry .body {
-  font-size: var(--text-prose); line-height: 1.65;
+/* The rule between consecutive entries and sections (Rule.astro): one row of whole dots across the text column,
+   72px above and 32px below. --rule-w is 5n − 2 (src/lib/dots.js). The dots are drawn like the table of
+   contents' rows in Sidebar.astro, in --rule. A post's sections come from Markdown, so each "## " heading but a
+   post's first element draws its own rule above it, sized by the --rule-w set on .prose. */
+.rule { height: 3px; margin: 72px 0 32px; }
+.prose h2:not(:first-child)::before { margin: 72px 0 32px; }
+.rule::before, .prose h2:not(:first-child)::before {
+  content: ''; display: block; width: var(--rule-w, 658px); max-width: 100%; height: 3px;
+  background-image: radial-gradient(circle at 1.5px 1.5px, var(--rule) 1.25px, transparent 1.5px);
+  background-size: 5px 3px; background-repeat: repeat-x;
 }
-.entry h3 + .body { margin-top: 0.4rem; }
-.entry .body > :last-child { margin-bottom: 0; }
-.entry .links { list-style: none; padding: 0; margin: 0.75rem 0 0; display: grid; gap: 0.4rem; justify-items: start; }
-.entry .links a { text-decoration: underline; text-decoration-color: var(--muted); text-decoration-thickness: 1px; text-underline-offset: 3px; }
-.entry .links a:hover { text-decoration-color: var(--accent); text-decoration-thickness: 2px; }
+
+/* An entry's body (Entry.astro): about 60 characters a line. */
+.entry-body { font-size: var(--text-prose); line-height: 1.65; max-width: 60ch; }
+.entry-body > :last-child { margin-bottom: 0; }
 
 .draft-tag {
   font-size: var(--text-small); font-weight: 400; color: var(--muted);
@@ -130,10 +128,10 @@ canvas.dither { display: block; }
 .prose {
   font-size: var(--text-prose); line-height: 1.65;
 }
-.prose a, .entry .body a { text-decoration: underline; text-decoration-color: var(--muted); text-decoration-thickness: 1px; text-underline-offset: 3px; }
-.prose a:hover, .entry .body a:hover { text-decoration-color: var(--accent); text-decoration-thickness: 2px; }
-.prose blockquote, .entry .body blockquote { margin: 1.25rem 0; padding-left: 22px; color: var(--quote); font-style: normal; }
-.prose blockquote > :last-child, .entry .body blockquote > :last-child { margin-bottom: 0; }
+.prose a, .entry-body a { text-decoration: underline; text-decoration-color: var(--muted); text-decoration-thickness: 1px; text-underline-offset: 3px; }
+.prose a:hover, .entry-body a:hover { text-decoration-color: var(--accent); text-decoration-thickness: 2px; }
+.prose blockquote, .entry-body blockquote { margin: 1.25rem 0; padding-left: 22px; color: var(--quote); font-style: normal; }
+.prose blockquote > :last-child, .entry-body blockquote > :last-child { margin-bottom: 0; }
 .prose code { font-size: 0.9em; }
 .prose pre {
   background: var(--panel); font-size: var(--text-small); padding: 1rem; overflow-x: auto;

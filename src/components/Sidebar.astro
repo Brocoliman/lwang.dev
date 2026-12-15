@@ -4,7 +4,8 @@
 // pinned at the bottom.
 // Below 900px it becomes a bar across the top and the table of contents is hidden.
 import { site } from '../site';
-import { dotWidths, type TocItem } from '../lib/toc';
+import type { TocItem } from '../lib/toc';
+import { proportionalDots } from '../lib/dots.js';
 
 interface Props { toc?: TocItem[] }
 const toc = (Astro.props.toc ?? []).length >= 2 ? Astro.props.toc! : [];
@@ -19,8 +20,8 @@ const sections = [
 ];
 const here = Astro.url.pathname.replace(/\/?$/, '/');
 
-// Each row's width follows its entry's text length: 16px at least, 140px for the longest.
-const widths = dotWidths(toc.map((t) => t.length), 16);
+// Each row's width follows its entry's text length, in whole dots: 4 at least, 28 (138px) for the longest.
+const widths = proportionalDots(toc.map((t) => t.length), 4, 28);
 ---
 <aside class="sidebar">
   <a class="name" href="/">{site.name}</a>
@@ -79,7 +80,7 @@ const widths = dotWidths(toc.map((t) => t.length), 16);
     font-size: var(--text-small); color: var(--muted); opacity: 0; transition: opacity 150ms;
   }
   .toc-row.current .toc-title { color: var(--ink); font-weight: 700; }
-  /* Hover or focus anywhere in it: rows shrink to 28px and show their titles. */
+  /* Hover or focus anywhere in it: rows shrink to 6 whole dots (28px) and show their titles. */
   .toc:hover .toc-row, .toc:focus-within .toc-row { height: 20px; }
   .toc:hover .dots, .toc:focus-within .dots { width: 28px; }
   .toc:hover .toc-title, .toc:focus-within .toc-title { opacity: 1; }

@@ -32,10 +32,13 @@ title: Title of the piece
 author: Author
 url: https://...
 read: 2026-12-14
+kind: interview   # Reads only, optional: article (default), talk, interview or podcast
 ---
 
 Your take, 2–4 sentences.
 ```
+
+`kind` sets the margin's date line: "Read …", "Talk, watched …", "Interview, watched …" or "Podcast, listened …".
 
 An entry with `draft: true` shows in `npm run dev` and stays off the live site. Remove the line when the take is written.
 
