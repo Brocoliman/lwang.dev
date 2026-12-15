@@ -8,14 +8,14 @@
 import { playerLists } from '../music';
 import sizes from '../assets/dithered.json';
 
-const wave = (sizes as Record<string, { w: number; h: number; method: string; spot: string | null; threshold: number }>)['player-wave'];
+const wave = (sizes as Record<string, { w: number; h: number; method: string; spot: string | null; threshold: number; spotMap?: boolean }>)['player-wave'];
 ---
 <div
   class="player" role="region" aria-label="Music player" hidden
   transition:persist="player" data-player
   data-lists={JSON.stringify(playerLists)}
   data-wave-w={wave.w} data-wave-h={wave.h} data-wave-method={wave.method}
-  data-wave-spot={wave.spot ?? ''} data-wave-threshold={wave.threshold}
+  data-wave-spot={wave.spot ?? ''} data-wave-threshold={wave.threshold} data-wave-spot-map={wave.spotMap ? '' : undefined}
 >
   <div class="top">
     <canvas class="wave" width={wave.w} height={wave.h} style={`width: ${wave.w}px; height: ${wave.h}px`} aria-hidden="true"></canvas>
@@ -104,11 +104,17 @@ const wave = (sizes as Record<string, { w: number; h: number; method: string; sp
       }
     };
 
-    // The waveform: the player-wave source, shifted left (wrapping) and dithered again every frame while playing.
+    // The waveform: the player-wave source and its spot map, shifted left (wrapping) and dithered again every frame
+    // while playing.
     const d = root.dataset, W = +d.waveW!, H = +d.waveH!;
     const canvas = $<HTMLCanvasElement>('.wave'), ctx = canvas.getContext('2d')!;
-    const frame = { gray: new Float32Array(W * H), opaque: new Uint8Array(W * H), w: W, h: H, method: d.waveMethod!, spot: d.waveSpot || null, threshold: +d.waveThreshold! };
-    let source: { gray: Float32Array; opaque: Uint8Array } | null = null, offset = 0, raf = 0, last: number | null = null;
+    const hasMap = 'waveSpotMap' in d;
+    const frame = {
+      gray: new Float32Array(W * H), opaque: new Uint8Array(W * H), w: W, h: H, method: d.waveMethod!, spot: d.waveSpot || null,
+      threshold: +d.waveThreshold!, spotMap: hasMap ? new Float32Array(W * H) : null,
+    };
+    let source: { gray: Float32Array; opaque: Uint8Array } | null = null, map: Float32Array | null = null;
+    let offset = 0, raf = 0, last: number | null = null;
     const drawWave = () => {
       if (!source) return;
       const off = Math.floor(offset) % W;
@@ -116,6 +122,7 @@ const wave = (sizes as Record<string, { w: number; h: number; method: string; sp
         for (let x = 0; x < W; x++) {
           const i = y * W + x, j = y * W + ((x + off) % W);
           frame.gray[i] = source.gray[j]; frame.opaque[i] = source.opaque[j];
+          if (map) frame.spotMap![i] = map[j];
         }
       ctx.putImageData(new ImageData(renderImage(frame, currentTheme(), playing ? 1 : REST), W, H), 0, 0);
     };
@@ -132,15 +139,19 @@ const wave = (sizes as Record<string, { w: number; h: number; method: string; sp
       if (on && !reducedMotion()) raf = requestAnimationFrame(loop);
       else drawWave();
     };
-    (async () => {
+    const loadGray = async (file: string) => {
       const img = new Image();
-      img.src = '/images/dithered/src/player-wave.png';
+      img.src = `/images/dithered/src/${file}.png`;
       await img.decode();
       const c = document.createElement('canvas');
       c.width = W; c.height = H;
       const cx = c.getContext('2d', { willReadFrequently: true })!;
       cx.drawImage(img, 0, 0);
-      source = grayFromRGBA(cx.getImageData(0, 0, W, H).data, W, H);
+      return grayFromRGBA(cx.getImageData(0, 0, W, H).data, W, H);
+    };
+    (async () => {
+      if (hasMap) map = (await loadGray('player-wave-spot')).gray;
+      source = await loadGray('player-wave');
       drawWave();
     })().catch(() => {});
     onThemeChange(drawWave);

@@ -123,6 +123,12 @@ src/components/Entry.astro, used for every list of entries: Reads and Paper note
 - A link to a code repository is always labeled "Repository", never "Code".
 - :focus-visible gets a 2px solid var(--accent) outline with a 2px offset.
 
+### External links
+- Every link that leaves the site ends in the external-link icon: a 9×9 pixel box with an arrow leaving its top-right corner (`a[href^="http"]::after` and the /cv link, in global.css). That covers Reads and Paper notes sources, project links and citations, Google Scholar, the playlists, the sidebar's CV and Google Scholar, the footer, and links in prose.
+- It is drawn behind two no-break spaces at the end of the link text, so the link's underline (at rest or on hover) runs under the icon too, and the icon never wraps onto a line alone. Its bottom sits on the text baseline. It is hidden from screen readers.
+- Ink links get an ink icon; muted links (the footer, a Reads source) set `--ext` to the muted one. The icons are inline SVGs in global.css, one per color per theme.
+- Not on the Working to and Favorites track lists: with JS they play in the pop-up player and don't leave the page.
+
 ## Dithering
 - Sources live in src/assets/dither-src/. They are grayscale PNG, JPG or WEBP. Alpha is respected: transparent pixels produce no dots.
 - Each image has an entry in dither.config.json: { name, source, width, scale, method, spot, threshold }.
@@ -138,6 +144,7 @@ src/components/Entry.astro, used for every list of entries: Reads and Paper note
 - Render with <img width height> at the displayed size and image-rendering: pixelated. Never scale with CSS by a non-integer factor. The same holds for the live canvases that replace them (see "Motion").
 - The dithering is one module of pure functions over typed arrays, src/lib/dither-core.js, used by both scripts/dither.mjs and the browser, so the static images and the live canvases can't drift apart.
 - The script also writes each image's resized grayscale source to public/images/dithered/src/<name>.png (gray in RGB, alpha strictly 0 or 255) for the canvases to dither live, and its spot map, if any, to <name>-spot.png.
+- The waveform (music-wave and player-wave) uses a spot map made from its own brightness (music-wave-spot.png): no rose below gray 0.55, easing up to 60% of the dots at full brightness, so each bright patch is a thinning scatter of rose over about the area the old solid patch covered. The player shifts the map along with the image as it scrolls.
 - The Honing logo uses a spot map (honing-logo-spot.png): over the whole H, the share of cyan dots falls off radially from the H's top-right corner, from all of them there to 15% at 60px and beyond, so the top of the right bar is solid cyan and the bottom of the left bar barely tinted. 57% of the H's dots are cyan in all.
 - Don't dither video thumbnails or other photos for small slots: at 88px a photo turns into an unreadable mosaic. Dithers need a shape that reads at a glance (a logo, a torus, a waveform, hills).
 
@@ -215,6 +222,6 @@ Every behavior here follows docs/motion-prototype.html, which is the reference. 
 
 ## Do not
 - Rounded corners, shadows, gradients, glass effects, card hover lifts.
-- Uppercase eyebrow labels, decorative numbering, arrows appended to links.
+- Uppercase eyebrow labels, decorative numbering, arrows appended to links (the one exception is the external-link icon, above).
 - Hairline dividers between tiles.
 - Color in the interface beyond the accent on hover and focus.

@@ -32,6 +32,7 @@ npm run dither                                # regenerate dithered images after
 - Dithers render at exact integer scale with `image-rendering: pixelated`. Never scale them with CSS.
 - Drafts (`draft: true`) appear in dev and with `SHOW_DRAFTS=1`, and never on the live build.
 - Label every code-repository link "Repository".
+- External links get their icon from CSS automatically (any `a[href^="http"]`, plus `/cv`). Muted links must set `--ext: var(--ext-muted)`; links that don't leave the page despite an external href (track lists) are excluded by `[data-track-list]`.
 
 ## Working style
 - Read each file's current state before editing. The user sometimes edits files between sessions.

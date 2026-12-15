@@ -26,6 +26,9 @@
   --text-title: 1.5rem;
   --measure: 660px;
   --pad: clamp(1rem, 2.4vw, 1.75rem);
+  /* The external-link icon (below) in ink and in muted. */
+  --ext-ink: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='9' height='9' viewBox='0 0 9 9' shape-rendering='crispEdges'%3E%3Cpath fill='%23d6d6d2' d='M4 0h5v1H4zM7 1h2v1H7zM0 2h3v1H0zM6 2h1v1H6zM8 2h1v1H8zM0 3h1v1H0zM5 3h1v1H5zM8 3h1v1H8zM0 4h1v1H0zM4 4h1v1H4zM8 4h1v1H8zM0 5h1v1H0zM3 5h1v1H3zM0 6h1v1H0zM6 6h1v1H6zM0 7h1v1H0zM6 7h1v1H6zM0 8h7v1H0z'/%3E%3C/svg%3E");
+  --ext-muted: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='9' height='9' viewBox='0 0 9 9' shape-rendering='crispEdges'%3E%3Cpath fill='%238f8f8a' d='M4 0h5v1H4zM7 1h2v1H7zM0 2h3v1H0zM6 2h1v1H6zM8 2h1v1H8zM0 3h1v1H0zM5 3h1v1H5zM8 3h1v1H8zM0 4h1v1H0zM4 4h1v1H4zM8 4h1v1H8zM0 5h1v1H0zM3 5h1v1H3zM0 6h1v1H0zM6 6h1v1H6zM0 7h1v1H0zM6 7h1v1H6zM0 8h7v1H0z'/%3E%3C/svg%3E");
   color-scheme: dark;
 }
 
@@ -39,6 +42,8 @@
   --quote: #4f4f4b;
   --flip-bg: #171717;
   --flip-ink: #d6d6d2;
+  --ext-ink: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='9' height='9' viewBox='0 0 9 9' shape-rendering='crispEdges'%3E%3Cpath fill='%23181818' d='M4 0h5v1H4zM7 1h2v1H7zM0 2h3v1H0zM6 2h1v1H6zM8 2h1v1H8zM0 3h1v1H0zM5 3h1v1H5zM8 3h1v1H8zM0 4h1v1H0zM4 4h1v1H4zM8 4h1v1H8zM0 5h1v1H0zM3 5h1v1H3zM0 6h1v1H0zM6 6h1v1H6zM0 7h1v1H0zM6 7h1v1H6zM0 8h7v1H0z'/%3E%3C/svg%3E");
+  --ext-muted: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='9' height='9' viewBox='0 0 9 9' shape-rendering='crispEdges'%3E%3Cpath fill='%235e5e5a' d='M4 0h5v1H4zM7 1h2v1H7zM0 2h3v1H0zM6 2h1v1H6zM8 2h1v1H8zM0 3h1v1H0zM5 3h1v1H5zM8 3h1v1H8zM0 4h1v1H0zM4 4h1v1H4zM8 4h1v1H8zM0 5h1v1H0zM3 5h1v1H3zM0 6h1v1H0zM6 6h1v1H6zM0 7h1v1H0zM6 7h1v1H6zM0 8h7v1H0z'/%3E%3C/svg%3E");
   color-scheme: light;
 }
 
@@ -68,6 +73,16 @@ a:hover {
   text-underline-offset: 3px;
 }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* External links end in a 9×9 pixel icon, a box with an arrow leaving its top-right corner. It is drawn behind two
+   no-break spaces, so the link's underline runs under it and it never wraps onto a line alone. Muted links set
+   --ext to the muted icon. Track lists play in the pop-up player instead, so they don't get it. */
+a { --ext: var(--ext-ink); }
+a[href^="http"]:not([data-track-list])::after, a[href="/cv"]::after {
+  content: '\00a0\00a0'; content: '\00a0\00a0' / '';
+  background: var(--ext) no-repeat right 1px bottom var(--ext-drop, 3px) / 9px 9px;
+  image-rendering: pixelated;
+}
 
 h1, h2, h3 { line-height: 1.25; margin: 0; font-weight: 700; font-size: inherit; }
 p { margin: 0 0 0.9em; }

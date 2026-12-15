@@ -4,6 +4,6 @@
   { "name": "modellabs-torus", "source": "modellabs-torus.png", "width": 88, "scale": 1, "method": "bayer", "spot": "amber", "threshold": 0.8 },
   { "name": "innocolor-plate", "source": "innocolor-plate.png", "width": 88, "scale": 1, "method": "bayer", "spot": "rose", "threshold": 0.74 },
   { "name": "raycaster-voxels", "source": "raycaster-voxels.png", "width": 88, "scale": 1, "method": "bayer", "spot": "amber", "threshold": 0.9 },
-  { "name": "music-wave", "source": "music-wave.png", "width": 96, "scale": 2, "method": "fs", "spot": "rose", "threshold": 0.78 },
-  { "name": "player-wave", "source": "music-wave.png", "width": 104, "scale": 1, "method": "fs", "spot": "rose", "threshold": 0.78 }
+  { "name": "music-wave", "source": "music-wave.png", "width": 96, "scale": 2, "method": "fs", "spot": "rose", "threshold": 0.78, "spotMap": "music-wave-spot.png" },
+  { "name": "player-wave", "source": "music-wave.png", "width": 104, "scale": 1, "method": "fs", "spot": "rose", "threshold": 0.78, "spotMap": "music-wave-spot.png" }
 ]

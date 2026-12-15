@@ -64,7 +64,7 @@ const body = Astro.slots.has('default') ? (await Astro.slots.render('default')).
   .entry-margin { grid-area: margin; margin-top: 4px; color: var(--muted); font-size: var(--text-small); }
   .facts { margin: 0; }
   .facts > * + *::before { content: ', '; color: var(--muted); display: inline-block; white-space: pre; }
-  .source { color: var(--muted); text-decoration: underline; text-decoration-color: var(--muted); text-underline-offset: 3px; }
+  .source { --ext: var(--ext-muted); color: var(--muted); text-decoration: underline; text-decoration-color: var(--muted); text-underline-offset: 3px; }
   .source:hover { text-decoration-color: var(--accent); text-decoration-thickness: 2px; }
   .links { list-style: none; padding: 0; margin: 4px 0 0; display: grid; gap: 2px; justify-items: start; }
   .links a { text-decoration: underline; text-decoration-color: var(--muted); text-decoration-thickness: 1px; text-underline-offset: 3px; }
