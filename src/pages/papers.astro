@@ -10,5 +10,5 @@ const entries = (await getCollection('papers', visible)).sort((a, b) => b.data.r
 const toc = entries.map((e) => ({ id: e.id, title: e.data.title, length: entryLength(e) }));
 ---
 <Page reading toc={toc} title="Paper notes">
-  {entries.length ? <ReadList entries={entries} /> : <p class="lede">None yet.</p>}
+  {entries.length ? <ReadList entries={entries} /> : <p class="lede">To be added soon.</p>}
 </Page>
