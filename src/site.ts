@@ -16,7 +16,7 @@ export const site = {
     { label: 'LinkedIn', url: 'https://www.linkedin.com/in/lucas-wang-85aa6b329/' },
     { label: 'Google Scholar', url: 'https://scholar.google.com/citations?user=mj9ViugAAAAJ&hl=en&oi=sra' },
   ],
-  // Channels and newsletters I follow, listed under "Follow" at the end of /reads/.
+  // Channels and newsletters I follow, listed under "Favorite channels" beside the Reads title, and as "Follow" on the homepage.
   follows: [
     { name: 'bycloud', url: 'https://www.youtube.com/@bycloudAI', kind: 'YouTube', note: 'Down-to-earth breakdowns of new LLM papers.' },
     { name: 'Welch Labs', url: 'https://www.youtube.com/@WelchLabs', kind: 'YouTube', note: 'Deep dives into fancy models and their creators.' },

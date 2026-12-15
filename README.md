@@ -15,7 +15,7 @@ npm run build      # production build, drafts hidden
 | What | File |
 | --- | --- |
 | Name, intro, Now lines, links | `src/site.ts` |
-| Channels and newsletters I follow (beside the Reads title, and on the homepage) | `site.follows` in `src/site.ts` |
+| Channels and newsletters I follow (Favorite channels beside the Reads title, Follow on the homepage) | `site.follows` in `src/site.ts` |
 | Music page (pieces, writing, favorites, playlists) | `src/music.ts` |
 | Projects | `src/content/projects/*.md` |
 | Publications (citations on the Projects page) | `src/content/publications/*.md` |

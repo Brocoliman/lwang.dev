@@ -10,13 +10,14 @@ const entries = (await getCollection('reads', visible)).sort((a, b) => b.data.re
 const toc = entries.map((e) => ({ id: e.id, title: e.data.title, length: entryLength(e) }));
 ---
 <Page reading toc={toc} title="Reads" lede="Essays and talks with my opinions.">
-  <section slot="head-margin" class="follow" id="follow" aria-labelledby="follow-title">
-    <h2 id="follow-title">Follow</h2>
-    <ul>
+  <section slot="head-margin" class="follow" id="follow" aria-labelledby="follow-title" data-follow>
+    <h2 id="follow-title"><button type="button" aria-expanded="false" aria-controls="follow-list">Favorite channels</button></h2>
+    <ul id="follow-list">
       {site.follows.map((f) => (
         <li><a href={f.url}>{f.name}</a><span class="meta">{f.kind} · {f.note}</span></li>
       ))}
     </ul>
+    <noscript><style>.follow ul { max-height: none !important; mask-image: none !important; }</style></noscript>
   </section>
 
   {entries.length ? <ReadList entries={entries} /> : <p class="lede">To be added soon.</p>}
@@ -24,11 +25,51 @@ const toc = entries.map((e) => ({ id: e.id, title: e.data.title, length: entryLe
 
 <style>
   /* DESIGN.md, "Reading pages": channels and newsletters in the margin beside the header, set like an entry's
-     margin note: a name linking out over a muted line. */
+     margin note: a name linking out over a muted line. Closed, only the heading and a fading glimpse of the
+     first name show, so the header stays its own height; opening it pushes the first entry down. */
+  .follow { position: relative; }
   .follow h2 { font-size: var(--text-ui); margin: 0 0 10px; }
-  .follow ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+  .follow button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+  .follow button::after {
+    content: ''; display: inline-block; width: 5px; height: 5px; margin: 0 0 3px 10px;
+    border: solid var(--muted); border-width: 0 2px 2px 0; transform: rotate(45deg); transition: transform 200ms;
+  }
+  .follow button[aria-expanded='true']::after { transform: translateY(3px) rotate(-135deg); }
+  .follow button:hover, .follow button:focus-visible { color: var(--accent); }
+  .follow button:hover::after, .follow button:focus-visible::after { border-color: var(--accent); }
+  /* Closed, the whole glimpse opens the list too. */
+  .follow button[aria-expanded='false']::before { content: ''; position: absolute; inset: 0; }
+  .follow ul {
+    list-style: none; margin: 0; padding: 0; display: grid; gap: 10px;
+    overflow: hidden; max-height: 22px; transition: max-height 240ms ease-out;
+    mask-image: linear-gradient(#000, transparent 18px);
+  }
+  .follow ul.open { mask-image: none; }
   .follow li { display: grid; gap: 2px; }
   .follow a { justify-self: start; text-decoration: underline; text-decoration-color: var(--muted); text-underline-offset: 3px; }
   .follow a:hover { text-decoration-color: var(--accent); text-decoration-thickness: 2px; }
   .meta { color: var(--muted); font-size: var(--text-small); }
+  @media (prefers-reduced-motion: reduce) { .follow ul, .follow button::after { transition: none; } }
 </style>
+
+<script>
+  import { onPage } from '../lib/page.js';
+  // Opens and closes Favorite channels. The list's open height is measured so max-height can tween to it;
+  // it opens by itself when the page is reached through #follow (the homepage's Follow link).
+  onPage((cleanup) => {
+    const box = document.querySelector<HTMLElement>('[data-follow]');
+    if (!box) return;
+    const button = box.querySelector('button')!;
+    const list = box.querySelector('ul')!;
+    const set = (open: boolean) => {
+      button.setAttribute('aria-expanded', String(open));
+      list.inert = !open;
+      list.classList.toggle('open', open);
+      list.style.maxHeight = open ? `${list.scrollHeight}px` : '';
+    };
+    const toggle = () => set(button.getAttribute('aria-expanded') !== 'true');
+    button.addEventListener('click', toggle);
+    cleanup(() => button.removeEventListener('click', toggle));
+    set(location.hash === '#follow');
+  });
+</script>
