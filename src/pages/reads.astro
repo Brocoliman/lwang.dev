@@ -29,7 +29,8 @@ const toc = entries.map((e) => ({ id: e.id, title: e.data.title, length: entryLe
 <style>
   /* DESIGN.md, "Reading pages": channels and newsletters in the margin beside the header. Closed, it is one
      line of names, so the header stays its own height; open, each name sits over a muted line like an entry's
-     margin note, and the first entry is pushed down. */
+     margin note. Wide, the open list hangs into the margin column and pushes only the first entry's margin
+     note down (the script sets its margin-top); narrow, it pushes the first entry down. */
   .follow h2 { font-size: var(--text-ui); margin: 0 0 10px; }
   .follow button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
   .follow button::after {
@@ -49,13 +50,18 @@ const toc = entries.map((e) => ({ id: e.id, title: e.data.title, length: entryLe
   .follow li a { justify-self: start; }
   .follow a:hover { text-decoration-color: var(--accent); text-decoration-thickness: 2px; }
   .meta { color: var(--muted); font-size: var(--text-small); }
-  @media (prefers-reduced-motion: reduce) { .follow button::after { transition: none; } }
+  @media (min-width: 1100px) { :global(.entry:first-of-type .entry-margin) { transition: margin-top 240ms ease-out; } }
+  @media (prefers-reduced-motion: reduce) {
+    .follow button::after, :global(.entry:first-of-type .entry-margin) { transition: none !important; }
+  }
 </style>
 
 <script>
   import { onPage } from '../lib/page.js';
   // Opens and closes Favorite channels: the line of names swaps for the full list, and the box's height tweens
-  // between the two. It opens by itself when the page is reached through #follow (the homepage's Follow link).
+  // between the two. Wide, the box keeps its closed height so the header doesn't grow, and the first entry's
+  // margin note moves down by what the list adds. It opens by itself when the page is reached through #follow
+  // (the homepage's Follow link).
   onPage((cleanup) => {
     const box = document.querySelector<HTMLElement>('[data-follow]');
     if (!box) return;
@@ -63,19 +69,37 @@ const toc = entries.map((e) => ({ id: e.id, title: e.data.title, length: entryLe
     const body = box.querySelector<HTMLElement>('.follow-body')!;
     const names = body.querySelector<HTMLElement>('.names')!;
     const list = body.querySelector('ul')!;
+    const note = document.querySelector<HTMLElement>('.entry .entry-margin');
     const still = matchMedia('(prefers-reduced-motion: reduce)');
+    const wide = matchMedia('(min-width: 1100px)');
+    let closedBox = 0;
+    let push = 0;
+    const place = () => {
+      const on = push > 0 && wide.matches;
+      box.style.height = on ? `${closedBox}px` : '';
+      if (note) note.style.marginTop = on ? `${push}px` : '';
+    };
     const set = (open: boolean, tween: boolean) => {
       const from = body.offsetHeight;
+      if (open) closedBox = box.offsetHeight;
       button.setAttribute('aria-expanded', String(open));
       names.hidden = open;
       list.hidden = !open;
+      push = open ? body.offsetHeight - from : 0;
+      if (note && !tween) note.style.transition = 'none';
+      place();
+      if (note && !tween) requestAnimationFrame(() => { note.style.transition = ''; });
       if (tween && !still.matches) {
         body.animate({ height: [`${from}px`, `${body.offsetHeight}px`] }, { duration: 240, easing: 'ease-out' });
       }
     };
     const toggle = () => set(button.getAttribute('aria-expanded') !== 'true', true);
     button.addEventListener('click', toggle);
-    cleanup(() => button.removeEventListener('click', toggle));
+    wide.addEventListener('change', place);
+    cleanup(() => {
+      button.removeEventListener('click', toggle);
+      wide.removeEventListener('change', place);
+    });
     if (location.hash === '#follow') set(true, false);
   });
 </script>
