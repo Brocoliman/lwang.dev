@@ -19,7 +19,7 @@ export const site = {
   // Channels and newsletters I follow, listed under "Follow" at the end of /reads/.
   follows: [
     { name: 'bycloud', url: 'https://www.youtube.com/@bycloudAI', kind: 'YouTube', note: 'Down-to-earth breakdowns of new LLM papers.' },
-    { name: 'Welch Labs', url: 'https://www.youtube.com/@WelchLabs', kind: 'YouTube', note: 'Animated deep dives into how models work, from JEPA to world models.' },
+    { name: 'Welch Labs', url: 'https://www.youtube.com/@WelchLabs', kind: 'YouTube', note: 'Deep dives into fancy models and their creators.' },
   ],
   // lwang.dev/cv redirects here (astro.config.mjs).
   cv: 'https://drive.google.com/file/d/13tZmYCQINCc5MoM5BidR_Jeu7VaXdCP1/view?usp=sharing',
