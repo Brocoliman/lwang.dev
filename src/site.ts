@@ -20,6 +20,7 @@ export const site = {
   follows: [
     { name: 'bycloud', url: 'https://www.youtube.com/@bycloudAI', kind: 'YouTube', note: 'Down-to-earth breakdowns of new LLM papers.' },
     { name: 'Welch Labs', url: 'https://www.youtube.com/@WelchLabs', kind: 'YouTube', note: 'Deep dives into fancy models and their creators.' },
+    { name: 'Nathan Lambert', url: 'https://www.youtube.com/@natolambert', kind: 'YouTube', note: 'Post-training and open models, from the RLHF book author.' },
     { name: 'Goodfire', url: 'https://www.goodfire.com/', kind: 'Website', note: 'Steering representations.' },
   ],
   // lwang.dev/cv redirects here (astro.config.mjs).
