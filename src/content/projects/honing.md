@@ -1,7 +1,7 @@
 ---
 title: Honing
 tagline: Self-improving decision models, tested in real-time games
-summary: An open-source framework where small decision models improve by playing, training on their own experience, and evolving the harness around them. I built its grader security and harness evolution, and I lead the experiment testing whether an LLM can choose better fixes than fixed baselines.
+summary: A framework where decision models improve by playing, via training on their own experience, and evolving the harness around them. I lead the experiment testing whether if LLM can choose better fixes than fixed baselines. I've also worked on the grader security and integrating harness evolution methods.
 years: "2026"
 order: 1
 image: honing-logo
