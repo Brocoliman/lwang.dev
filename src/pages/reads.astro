@@ -9,7 +9,7 @@ const entries = (await getCollection('reads', visible)).sort((a, b) => b.data.re
 // One table-of-contents row per entry, sized by its title and take.
 const toc = entries.map((e) => ({ id: e.id, title: e.data.title, length: entryLength(e) }));
 ---
-<Page reading toc={toc} title="Reads" lede="Essays and talks with my opinions.">
+<Page reading toc={toc} title="Reads" lede="My opinions on essays and talks.">
   <section slot="head-margin" class="follow" id="follow" aria-labelledby="follow-title" data-follow>
     <h2 id="follow-title"><button type="button" aria-expanded="false" aria-controls="follow-body">Favorite channels</button></h2>
     <div class="follow-body" id="follow-body">
