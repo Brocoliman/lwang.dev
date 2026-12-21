@@ -54,6 +54,25 @@ summary: One line for the list page.
 ---
 ```
 
+Leave a blank line between paragraphs. Use `*italics*` for terms and backticks for inline code or chords.
+
+### Optional post image
+
+Put a photo or drawing in `src/assets/dither-src/`. Color and grayscale PNG, JPEG and WebP files work. Add an entry to the array in `dither.config.json`.
+
+```json
+{ "name": "keyboard", "source": "keyboard.jpg", "width": 120, "scale": 2, "method": "fs", "spot": "amber", "threshold": 0.9 }
+```
+
+Use the name in the post’s frontmatter and describe the image.
+
+```yaml
+image: keyboard
+imageAlt: Piano keys seen from above
+```
+
+Run `npm run dither` if the dev server is already running. Dev startup and builds do this automatically. The image sits under the date, above any sidenotes. Keep width × scale at or below 280px. Try `fs` for photos and `bayer` for regular dot patterns. Set `spot` to `null` for monochrome.
+
 ## Domain
 
 `public/CNAME` holds `lwang.dev`. In the repo's Settings → Pages, set Source to "GitHub Actions", enter `lwang.dev` as the custom domain, and turn on Enforce HTTPS.

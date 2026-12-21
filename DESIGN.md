@@ -4,9 +4,9 @@ A neutral, quiet interface. Character comes from 1-bit dithered images, with a l
 
 ## Principles
 - Neutral greys only in the interface. No tinted backgrounds, gradients, shadows or rounded corners.
-- One typeface: Atkinson Hyperlegible Mono, for everything, including long-form prose. Small, calm sizes.
+- Atkinson Hyperlegible Mono for navigation, headings, dates, captions and notation. Baskerville for post and entry bodies.
 - Images are 1-bit dithers, shown at exact pixel scale. Each image may carry one spot color, in its brightest areas only.
-- One interaction color (accent), used for hover underlines, focus rings, the current row of the dot table of contents and the filled ring of the track the player has loaded. It is never used for text.
+- One accent for hover underlines, focus rings, the current table of contents row and the loaded track’s ring. A faint tint sits behind inline notation. Text stays neutral.
 - No motion except what answers an action (hover, focus, a click, playing a track). The sky's once-a-minute update is a redraw, not an animation. See "Motion".
 
 ## Tokens
@@ -17,7 +17,7 @@ A neutral, quiet interface. Character comes from 1-bit dithered images, with a l
 | --panel-hover | #262626 | #ebebe8 | A homepage tile under the pointer; the player window |
 | --ink | #d6d6d2 | #181818 | Text, image dots |
 | --muted | #8f8f8a | #5e5e5a | Dates, meta, captions |
-| --accent | #f0b44c | #8a5a00 | Hover underline, focus ring, current table-of-contents row, the playing track's ring |
+| --accent | #f0b44c | #8a5a00 | Hover underline, focus ring, current table-of-contents row, the playing track's ring, inline notation background at 14% |
 | --quote | #b4b4af | #4f4f4b | Blockquote text (8.6:1 and 6.7:1 on --bg) |
 | --rule | #5a5a56 | #5a5a56 | The dots of the rule between entries and sections |
 
@@ -35,10 +35,11 @@ Pick a spot color per image, to suit the picture. Keep a rough balance across an
 
 Type (--measure is 660px, the text column):
 - --font-ui: "Atkinson Hyperlegible Mono", ui-monospace, monospace
+- --font-prose: Baskerville, Georgia, serif. Use installed fonts.
 - --text-small: 0.8125rem (13px): dates, meta, captions
 - --text-ui: 0.875rem (14px): body of the interface, tile items, nav
 - --text-name: 0.9375rem (15px): site name, section headings (h2) on inner pages
-- --text-prose: 0.9375rem (15px), line-height 1.65: post bodies and entry bodies
+- --text-prose: 1.1875rem (19px) for posts. Entry bodies use 1.125rem (18px). Both use 1.5 line height.
 - --text-title: 1.5rem (24px), line-height 1.25: page titles
 - 18px (1.125rem), line-height 1.35, bold: entry headings (see "Entries")
 
@@ -80,7 +81,7 @@ Bold (700) is for headings only: page titles, section headings, entry headings, 
 ### Reading pages
 - Every page that lists entries (Reads, Paper notes, Posts, Projects, Music) and every post. The content column becomes two columns: a text column of up to 660px, a 40px gap, and a 280px margin. The text column shrinks (`minmax(0, 660px)`) between 1100px and the 1280px where the frame reaches full width, so nothing scrolls sideways.
 - Everything on these pages that isn't an entry or a post (page header, section headings, track lists, the video, citations) stays in the 660px column.
-- The page title at --text-title, bold; the lede, if any, muted under it; then 64px (40px on Projects, Posts and Music) before the first entry or section.
+- The page title is bold at --text-title with a muted lede when present. Reading pages have 64px before the first entry or section. An individual post has 36px below its title.
 - Posts: the text column holds the post; the margin holds the date at the top ("Written …" and "Edited …" when there are both). At 1100px and wider, each footnote is shown in the margin level with the line that references it (pushed down if it would overlap the one above), and the list at the end is hidden. Narrower, or without JS, footnotes stay at the end.
 - Below 1100px the margin folds into the text column, and a post's date sits above its text.
 - Reads has "Favorite channels" beside its header: the channels and newsletters in `site.follows`, in the margin column level with the page title (Page.astro's `head-margin` slot, on the same 660px + 40px + 280px grid as an entry). The heading is a 14px bold button with a small muted chevron; each item, 10px apart, is the name (ink, underlined in --muted, linking out) over a muted 13px line, "{kind} · {note}".
@@ -89,7 +90,8 @@ Bold (700) is for headings only: page titles, section headings, entry headings, 
   - It opens by itself when reached through /reads/#follow (the homepage's Follow link), and stays open without JS (then the slot takes its full height, as there is no script to move the note).
   - Below 1100px it folds under the lede, 24px down. It has no table-of-contents row.
 - A page's lede is optional: Reads, Posts and Music have one; Projects and Paper notes don't.
-- Prose uses --text-prose. Code blocks sit on --panel at --text-small.
+- A post can have one dither up to 280px wide under its date, with 20px between them. Sidenotes start at least 16px below both. On narrow screens the image follows the date above the prose.
+- Post paragraphs have 1em between them. Use italics for occasional terms. Post h2s are 18px mono. Inline code and chord notation use 15px mono over a 14% accent tint. Short examples stay together and long ones wrap within the column. Code blocks sit on --panel at --text-small.
 
 ### Entries
 src/components/Entry.astro, used for every list of entries: Reads and Paper notes (through ReadList.astro), the Posts index, Projects (main and Earlier) and Writing on the Music page.
@@ -99,7 +101,7 @@ src/components/Entry.astro, used for every list of entries: Reads and Paper note
   - Own (Posts, Projects, Music writing): my own work. The heading is the plain title, bold in ink, with no "On" and no quotation marks; on the Posts index it links to the post. The margin: the date or years, then any links, one per line. Anything an entry doesn't have is left out.
 - The date line on Reads follows the entry's `kind` (src/content.config.ts: article, talk, interview or podcast; article by default): "Read Dec 11, 2026", "Talk, watched …", "Interview, watched …", "Podcast, listened …". Paper notes always read "Read {date}".
 - Heading: 18px, line-height 1.35, and it may run the full text column. An entry directly in a page is an h2 (a table-of-contents target); one inside a section (Music's Writing, Projects' Earlier) is an h3.
-- Body: --text-prose at line-height 1.65, capped at 60ch (about 60 characters a line in the mono face), 16px below the heading. Blockquotes keep --quote and the mono face with no italics, indented 22px.
+- Entry bodies use 18px prose capped at 60ch, 16px below the heading. Blockquotes keep --quote and upright prose, indented 22px.
 - Margin notes stick. At 1100px and wider each note is `position: sticky; top: 56px; align-self: start` inside its own entry's row, level with the heading: it follows a long entry down the page and leaves when the entry ends, so it never overlaps the next note.
 - Below 1100px nothing sticks, and the margin folds under the heading as one muted line, its parts separated by commas; a project's links follow on their own lines, since their labels can contain commas.
 - Draft entries with no take show only the Draft tag, no placeholder. Drafts are marked with a muted, dashed 1px outline and the word "Draft" in muted. Never use the accent or a spot color for drafts.
@@ -136,7 +138,7 @@ src/components/Entry.astro, used for every list of entries: Reads and Paper note
 - Not on the Working to and Favorites track lists: with JS they play in the pop-up player and don't leave the page.
 
 ## Dithering
-- Sources live in src/assets/dither-src/. They are grayscale PNG, JPG or WEBP. Alpha is respected: transparent pixels produce no dots.
+- Sources live in src/assets/dither-src/. Choose a color or grayscale PNG, JPG or WebP. Apply camera orientation before resizing and use luminance for the dots. Transparent pixels produce no dots.
 - Each image has an entry in dither.config.json: { name, source, width, scale, method, spot, threshold }.
   - width: output width in source pixels. Resize the source to this width first.
   - scale: display magnification, an integer 1 or 2.
@@ -230,4 +232,4 @@ Every behavior here follows docs/motion-prototype.html, which is the reference. 
 - Rounded corners, shadows, gradients, glass effects, card hover lifts.
 - Uppercase eyebrow labels, decorative numbering, arrows appended to links (the one exception is the external-link icon, above).
 - Hairline dividers between tiles.
-- Color in the interface beyond the accent on hover and focus.
+- Colored prose or decoration beyond the accent uses listed above.

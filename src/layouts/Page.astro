@@ -31,6 +31,7 @@ const { title, lede, description, image, toc, reading = false } = Astro.props;
   .reading > :global(:not(.entry, .post)) { max-width: 660px; }
   .page-head { max-width: 660px; margin-bottom: 40px; }
   .reading .page-head { margin-bottom: 64px; }
+  .reading .page-head:has(+ :global(.post)) { margin-bottom: 36px; }
   .head-margin { margin-top: 24px; }
   @media (min-width: 1100px) {
     /* The same columns as an entry: the header in the text column, the slot in the margin level with the title. */

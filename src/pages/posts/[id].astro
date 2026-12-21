@@ -2,6 +2,8 @@
 // A post (DESIGN.md, "Reading pages"): the text in the 660px column, the date in the 280px margin,
 // and at 1100px and wider each footnote in the margin beside the line that references it.
 import Page from '../../layouts/Page.astro';
+import Dither from '../../components/Dither.astro';
+import sizes from '../../assets/dithered.json';
 import { getCollection, render } from 'astro:content';
 import { visible, fmtDate } from '../../site';
 import { sectionLengths } from '../../lib/toc';
@@ -16,15 +18,22 @@ const { Content, headings } = await render(post);
 const lengths = sectionLengths(post.body ?? '');
 // The footnotes' own "Footnotes" heading isn't a section.
 const toc = headings.filter((h) => h.depth === 2 && h.slug !== 'footnote-label').map((h, i) => ({ id: h.slug, title: h.text, length: lengths[i] ?? 0 }));
-const { date, written } = post.data;
+const { date, written, image, imageAlt } = post.data;
+if (image) {
+  const size = (sizes as Record<string, { width: number }>)[image];
+  if (!size || size.width > 280) throw new Error(`${post.id}: choose a dither up to 280px wide for "${image}" in dither.config.json`);
+}
 ---
 <Page reading toc={toc} title={post.data.title} description={post.data.summary} image={`/og/posts/${post.id}.png`}>
   <div class="post">
     <article class="prose" data-post><Content /></article>
     <aside class="post-margin" data-margin>
-      <p class="dates">
-        {written ? <>Written {fmtDate(written)}<br />Edited {fmtDate(date)}</> : fmtDate(date)}
-      </p>
+      <div class="post-info">
+        <p class="dates">
+          {written ? <>Written {fmtDate(written)}<br />Edited {fmtDate(date)}</> : fmtDate(date)}
+        </p>
+        {image && <Dither name={image} alt={imageAlt} eager />}
+      </div>
     </aside>
   </div>
 </Page>
@@ -32,6 +41,7 @@ const { date, written } = post.data;
 <style>
   .post { display: grid; grid-template-columns: minmax(0, 660px); }
   .post-margin { order: -1; margin-bottom: 24px; }
+  .post-info { display: grid; gap: 20px; }
   .dates { margin: 0; color: var(--muted); font-size: var(--text-small); }
   .post-margin :global(.sidenote) { display: none; }
 
@@ -68,7 +78,7 @@ const { date, written } = post.data;
       article!.classList.toggle('has-sidenotes', wide.matches && refs.length > 0);
       if (!wide.matches) return;
       const top0 = margin!.getBoundingClientRect().top;
-      let floor = margin!.querySelector('.dates')!.getBoundingClientRect().bottom - top0 + 16;
+      let floor = margin!.querySelector('.post-info')!.getBoundingClientRect().bottom - top0 + 16;
       for (const ref of refs) {
         const note = document.getElementById(decodeURIComponent(ref.hash.slice(1)));
         if (!note) continue;

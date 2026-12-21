@@ -1,4 +1,4 @@
-// Turns the grayscale sources in src/assets/dither-src/ into 1-bit dithers, one PNG per theme.
+// Turns photos and artwork in src/assets/dither-src/ into 1-bit dithers, one PNG per theme.
 // Rules are in DESIGN.md ("Dithering"); per-image settings are in dither.config.json.
 // The dithering itself lives in src/lib/dither-core.js, which the browser uses too.
 // Writes:
@@ -15,9 +15,9 @@ const OUT = 'public/images/dithered/';
 const GRAY_OUT = `${OUT}src/`;
 const MANIFEST = 'src/assets/dithered.json';
 
-// A grayscale file at w×h as RGBA, ready for grayFromRGBA.
+// Honor camera orientation before resizing. grayFromRGBA handles color and grayscale alike.
 const readRGBA = (input, w, h) =>
-  sharp(input).resize(h ? { width: w, height: h, fit: 'fill' } : { width: w }).toColourspace('srgb').ensureAlpha().raw()
+  sharp(input).autoOrient().resize(h ? { width: w, height: h, fit: 'fill' } : { width: w }).toColourspace('srgb').ensureAlpha().raw()
     .toBuffer({ resolveWithObject: true });
 
 // The browser reads a gray PNG back exactly when its RGB is gray and its alpha is strictly 0 or 255.

@@ -48,6 +48,8 @@ const posts = defineCollection({
     date: z.coerce.date(),
     written: z.coerce.date().optional(),
     summary: z.string().optional(),
+    image: z.string().optional(), // a name from dither.config.json
+    imageAlt: z.string().optional(),
     draft: z.boolean().default(false),
   }),
 });
