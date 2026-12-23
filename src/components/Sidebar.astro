@@ -6,6 +6,7 @@
 import { site } from '../site';
 import type { TocItem } from '../lib/toc';
 import { proportionalDots } from '../lib/dots.js';
+import { tidbits } from '../lib/tidbits';
 
 interface Props { toc?: TocItem[] }
 const toc = (Astro.props.toc ?? []).length >= 2 ? Astro.props.toc! : [];
@@ -15,6 +16,7 @@ const sections = [
   { href: '/projects/', label: 'Projects' },
   { href: '/papers/', label: 'Paper notes' },
   { href: '/reads/', label: 'Reads' },
+  ...(tidbits.length ? [{ href: '/tidbits/', label: 'Tidbits' }] : []),
   { href: '/posts/', label: 'Posts' },
   { href: '/music/', label: 'Music' },
 ];

@@ -51,7 +51,7 @@ Bold (700) is for headings only: page titles, section headings, entry headings, 
 - Columns: a 200px sidebar, a 40px gap, then the content column (980px at full width).
 - The sidebar sticks to the top (position: sticky; top: 56px; height: calc(100vh − 112px)). Top to bottom:
   - "Lucas Wang", bold, linking home.
-  - The nav, one per line: Projects, Paper notes, Reads, Posts, Music. The current section is bold, with aria-current="page".
+  - The nav, one per line: Projects, Paper notes, Reads, Tidbits, Posts, Music. Tidbits appears only when there are visible entries. The current section is bold, with aria-current="page".
   - On any inner page with two or more h2 sections, the dot table of contents, nested under the current section.
   - Below the nav, 10px further down than the gap between nav rows: "CV" (to /cv) and "Google Scholar".
   - The theme toggle, pinned at the bottom: a framed button (below). Its label names the theme it switches to ("Light" or "Dark"), with aria-label "Switch to light theme" or "Switch to dark theme".
@@ -68,7 +68,8 @@ Bold (700) is for headings only: page titles, section headings, entry headings, 
 - The content column, 980px. Grid: 250px then three equal columns, 10px gaps, every row sized to its content; tiles in the same row stretch to equal height. The page is as tall as its content and scrolls like any other.
 - Tiles are --panel blocks separated by the 10px gap of --bg. No borders or hairlines. Tile padding is 18px. Each tile has a bold heading that links to its page (Now has no page, so its heading is plain), then its items: a regular-weight title in ink plus a muted meta line.
 - Placement:
-  - Now: column 1, rows 1–3. The live sky (see "Motion"), the city switch, then the lines in `site.now`, the first of which is "First-year at Yale studying computer science and math."
+  - Now and Tidbits share column 1 across rows 1–3. Now fills the space above Tidbits. Now shows the live sky (see "Motion"), the city switch, then the lines in `site.now`, the first of which is "First-year at Yale studying computer science and math."
+  - Tidbits shows up to two entries, newest first. Each title links to its anchor on /tidbits/ and has the optional margin text below it. The tile disappears when there are no visible entries.
   - Row 1: Projects across columns 2–3, with the Publications link at the right of its heading; Working to in column 4.
   - Row 2: Paper notes, Posts and Reads, one column each, up to 3 items each, newest first.
   - The Reads tile ends with a muted 13px line at the bottom of the tile: "Follow" (linking to /reads/#follow, which opens Favorite channels there), then each name in `site.follows`, comma-separated, linking out. Each name stays on one line.
@@ -76,10 +77,10 @@ Bold (700) is for headings only: page titles, section headings, entry headings, 
 - Projects shows its items in 3 columns, each with a dithered thumbnail above the text. Every project thumbnail is 88×88. Thumbnail and title are one link, so hovering either develops the image; only the title underlines.
 - Working to: the heading "Working to", the music-wave image, then the track's title (ink) and artist (muted), all one link. With JS a click plays `workingTo` in the pop-up player; without it the link goes to /music/#working-to. The image is 192px wide so it fits the column at exact 2× scale.
 - Music: Wanderer's Chronicles with its scoring ("For orchestra"), and "Inspirations", whose muted line lists `composers`, as many whole names as fit on one line.
-- The four-column grid needs a window at least 1260px wide (so the Working to column fits its image). Narrower, tiles stack in the order Now, Projects, Working to, Paper notes, Posts, Reads, Music, and project thumbnails sit to the left of their text.
+- The four-column grid needs a window at least 1260px wide (so the Working to column fits its image). Narrower, tiles stack in the order Now, Tidbits, Projects, Working to, Paper notes, Posts, Reads, Music, and project thumbnails sit to the left of their text.
 
 ### Reading pages
-- Every page that lists entries (Reads, Paper notes, Posts, Projects, Music) and every post. The content column becomes two columns: a text column of up to 660px, a 40px gap, and a 280px margin. The text column shrinks (`minmax(0, 660px)`) between 1100px and the 1280px where the frame reaches full width, so nothing scrolls sideways.
+- Every page that lists entries (Reads, Paper notes, Tidbits, Posts, Projects, Music) and every post. The content column becomes two columns: a text column of up to 660px, a 40px gap, and a 280px margin. The text column shrinks (`minmax(0, 660px)`) between 1100px and the 1280px where the frame reaches full width, so nothing scrolls sideways.
 - Everything on these pages that isn't an entry or a post (page header, section headings, track lists, the video, citations) stays in the 660px column.
 - The page title is bold at --text-title with a muted lede when present. Reading pages have 64px before the first entry or section. An individual post has 36px below its title.
 - Posts: the text column holds the post; the margin holds the date at the top ("Written …" and "Edited …" when there are both). At 1100px and wider, each footnote is shown in the margin level with the line that references it (pushed down if it would overlap the one above), and the list at the end is hidden. Narrower, or without JS, footnotes stay at the end.
@@ -89,16 +90,17 @@ Bold (700) is for headings only: page titles, section headings, entry headings, 
   - At 1100px and wider the slot takes no height, so the header is only as tall as the title and lede whatever the box holds: the box hangs into the margin column, and the first entry's margin note is kept at least 40px below it by a margin-top, which tweens over the same 240ms as the box. Closed, the names line ends well above the note, so the note stays level with its heading; open, the note moves down while the text column stays put. That desync is accepted, since the reader asked for it. The note still sticks as usual. Narrower, opening pushes the first entry down.
   - It opens by itself when reached through /reads/#follow (the homepage's Follow link), and stays open without JS (then the slot takes its full height, as there is no script to move the note).
   - Below 1100px it folds under the lede, 24px down. It has no table-of-contents row.
-- A page's lede is optional: Reads, Posts and Music have one; Projects and Paper notes don't.
+- A page's lede is optional: Reads, Tidbits, Posts and Music have one; Projects and Paper notes don't.
 - A post can have one dither up to 280px wide under its date, with 20px between them. Sidenotes start at least 16px below both. On narrow screens the image follows the date above the prose.
 - Post paragraphs have 1em between them. Use italics for occasional terms. Post h2s are 18px mono. Inline code and chord notation use 15px mono over a 14% accent tint. Short examples stay together and long ones wrap within the column. Code blocks sit on --panel at --text-small.
 
 ### Entries
-src/components/Entry.astro, used for every list of entries: Reads and Paper notes (through ReadList.astro), the Posts index, Projects (main and Earlier) and Writing on the Music page.
+src/components/Entry.astro, used for every list of entries: Reads and Paper notes (through ReadList.astro), Tidbits, the Posts index, Projects (main and Earlier) and Writing on the Music page.
 - Each entry is one grid row with an `id` anchor: heading and body in the text column, the margin note in the margin column beside them.
 - Two variants, decided by whose words they are:
   - Response (Reads, Paper notes): someone else's work, with my take on it. The heading is `<span class="on">On</span> “{title}”`: "On" regular weight in --muted, the quoted title bold in ink, with curly quotation marks. The font has no italics, so the quotation marks are what mark it as a title. The margin: the author (ink, 14px), a muted date line (13px), and the source's domain (its hostname without "www."), muted and underlined, linking to the source.
-  - Own (Posts, Projects, Music writing): my own work. The heading is the plain title, bold in ink, with no "On" and no quotation marks; on the Posts index it links to the post. The margin: the date or years, then any links, one per line. Anything an entry doesn't have is left out.
+  - Own (Tidbits, Posts, Projects, Music writing): my own work. The heading is the plain title, bold in ink, with no "On" and no quotation marks; on the Posts index it links to the post. The margin: the date or years, then any links, one per line. Anything an entry doesn't have is left out.
+- Tidbits shows each `##` section of src/content/tidbits.md in full, in file order, newest at the top. The title links to its own anchor. An optional italic line at the start of the note appears as plain text in the margin, usually the topic and date.
 - The date line on Reads follows the entry's `kind` (src/content.config.ts: article, talk, interview or podcast; article by default): "Read Dec 11, 2026", "Talk, watched …", "Interview, watched …", "Podcast, listened …". Paper notes always read "Read {date}".
 - Heading: 18px, line-height 1.35, and it may run the full text column. An entry directly in a page is an h2 (a table-of-contents target); one inside a section (Music's Writing, Projects' Earlier) is an h3.
 - Entry bodies use 18px prose capped at 60ch, 16px below the heading. Blockquotes keep --quote and upright prose, indented 22px.
@@ -118,7 +120,7 @@ src/components/Entry.astro, used for every list of entries: Reads and Paper note
 - Rules: n = floor((column width + 2) / 5) (`fitDots`). They are built at 658px for the 660px column; wherever the column is narrower (below 1100px, or between 1100px and 1280px) a ResizeObserver set up in Page.astro refits each one on load and on every resize.
 
 ### Dot table of contents
-- In the sidebar on any inner page with two or more sections: Reads and Paper notes (one row per entry), a post (one row per h2; the footnotes' own heading is left out), Music (one per section) and Projects (Publications, one per main project, then Earlier). These are the only proportional dot rows on the site.
+- In the sidebar on any inner page with two or more sections: Reads, Paper notes and Tidbits (one row per entry), a post (one row per h2; the footnotes' own heading is left out), Music (one per section) and Projects (Publications, one per main project, then Earlier). These are the only proportional dot rows on the site.
 - A row is a link to the entry's anchor, with aria-label set to its title. It is drawn as a 3px-tall row of --muted dots on a 5px pitch (a repeating radial-gradient, the same one the rules use).
 - Each row's width is proportional to its entry's or section's text length, in whole dots (see "Whole dots").
 - As the page scrolls, the row for the entry at the middle of the viewport turns --accent (aria-current="location"). An IntersectionObserver watches the entries; no scroll listeners.

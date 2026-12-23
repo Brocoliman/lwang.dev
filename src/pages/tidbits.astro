@@ -1,0 +1,12 @@
+---
+import Page from '../layouts/Page.astro';
+import Entry from '../components/Entry.astro';
+import { tidbits } from '../lib/tidbits';
+---
+<Page reading toc={tidbits} title="Tidbits" lede="Words, ideas, and little things I want to remember.">
+  {tidbits.length ? tidbits.map((t, i) => (
+    <Entry id={t.id} title={t.title} href={`#${t.id}`} rule={i > 0} draft={t.draft} when={t.meta}>
+      <Fragment set:html={t.body} />
+    </Entry>
+  )) : <p class="lede">No tidbits yet.</p>}
+</Page>
