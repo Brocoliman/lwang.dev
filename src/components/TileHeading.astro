@@ -1,0 +1,27 @@
+---
+// Homepage headings with a second link on the right (DESIGN.md, "Homepage").
+interface Props {
+  section: string;
+  title: string;
+  total?: number;
+  limit?: number;
+}
+const { section, title, total = 0, limit = 0 } = Astro.props;
+const href = `/${section}/`;
+---
+<div class="tile-head">
+  <h2 id={`t-${section}`}><a href={href}>{title}</a></h2>
+  {total > limit && (
+    <a class="view-all" href={href} aria-label={`View all ${total} ${title.toLowerCase()}`}>View all {total}</a>
+  )}
+  <slot />
+</div>
+
+<style>
+  .tile-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+  h2 { font-size: var(--text-name); }
+  .view-all {
+    color: var(--muted); font-size: var(--text-small); white-space: nowrap;
+    text-decoration-line: underline; text-underline-offset: 3px;
+  }
+</style>
