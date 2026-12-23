@@ -4,8 +4,8 @@ export const site = {
   fullName: 'Lucas (Zihe) Wang',
   intro: 'First-year at Yale studying computer science and math. I do machine learning research and compose music.',
   now: [
-    'First-year at Yale studying computer science and math.',
-    'Studying reinforcement learning and self-supervised learning.',
+    'First-year at Yale studying cs and math.',
+    'Currently focusing on reinforcement learning and self-supervised learning.',
     'Developing the next project in ModelLabs.',
     "Working on Honing's System 1 / System 2 experiment.",
   ],
@@ -18,10 +18,10 @@ export const site = {
   ],
   // Channels and newsletters I follow, listed under "Favorite channels" beside the Reads title, and as "Follow" on the homepage.
   follows: [
-    { name: 'bycloud', url: 'https://www.youtube.com/@bycloudAI', kind: 'YouTube', note: 'Down-to-earth breakdowns of new LLM papers.' },
+    { name: 'Nathan Lambert', url: 'https://www.youtube.com/@natolambert', kind: 'YouTube', note: 'Post-training and open models' },
     { name: 'Welch Labs', url: 'https://www.youtube.com/@WelchLabs', kind: 'YouTube', note: 'Deep dives into fancy models and their creators.' },
-    { name: 'Nathan Lambert', url: 'https://www.youtube.com/@natolambert', kind: 'YouTube', note: 'Post-training and open models, from the RLHF book author.' },
     { name: 'Goodfire', url: 'https://www.goodfire.com/', kind: 'Website', note: 'Steering representations.' },
+    { name: 'bycloud', url: 'https://www.youtube.com/@bycloudAI', kind: 'YouTube', note: 'Down-to-earth breakdowns of new LLM papers.' },
   ],
   // lwang.dev/cv redirects here (astro.config.mjs).
   cv: 'https://drive.google.com/file/d/13tZmYCQINCc5MoM5BidR_Jeu7VaXdCP1/view?usp=sharing',
