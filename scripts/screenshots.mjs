@@ -578,6 +578,7 @@ try {
     { key: 'home', path: '/' },
     { key: 'reads', path: '/reads/' },
     { key: 'papers', path: '/papers/' },
+    { key: 'tidbits', path: '/tidbits/' },
     { key: 'posts', path: '/posts/' },
     ...(postHref ? [{ key: 'post', path: postHref }] : []),
     { key: 'music', path: '/music/' },

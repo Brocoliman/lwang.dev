@@ -21,6 +21,7 @@ npm run build      # production build, drafts hidden
 | Publications (citations on the Projects page) | `src/content/publications/*.md` |
 | Paper notes | `src/content/papers/*.md` |
 | Reads (essays and talks) | `src/content/reads/*.md` |
+| Tidbits (words and concepts) | `src/content/tidbits.md` |
 | Posts | `src/content/posts/*.md` |
 | Colors and type | `src/styles/global.css` |
 | Images | `public/images/` |
@@ -42,6 +43,20 @@ Your take, 2–4 sentences.
 `kind` sets the margin's date line: "Read …", "Talk, watched …", "Interview, watched …" or "Podcast, listened …".
 
 An entry with `draft: true` shows in `npm run dev` and stays off the live site. Remove the line when the take is written.
+
+## Adding a tidbit
+
+Put a new `##` heading and your note at the top of `src/content/tidbits.md`. The page follows file order. The first two visible notes also appear under Now on the homepage.
+
+```md
+## Zeugma
+
+*Vocabulary · Dec 23, 2026*
+
+“She lost her keys and her patience.” One verb does two jobs, one literal and one figurative.
+```
+
+The italic line is optional. To keep a note in draft, put `<!-- draft -->` immediately below its heading. Preview with `npm run dev` at `/tidbits/`. The heading gives the note its link (`/tidbits/#zeugma`).
 
 ## Adding a post
 

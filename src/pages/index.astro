@@ -5,6 +5,7 @@ import Sky from '../components/Sky.astro';
 import { getCollection } from 'astro:content';
 import { site, visible, fmtDate } from '../site';
 import { music, workingTo } from '../music';
+import { tidbits } from '../lib/tidbits';
 
 const byRead = (a: any, b: any) => b.data.read.valueOf() - a.data.read.valueOf();
 const projects = (await getCollection('projects', (p) => p.data.section === 'main'))
@@ -16,11 +17,22 @@ const posts = (await getCollection('posts', visible))
 ---
 <Frame>
   <main class="tiles">
-    <section class="tile now" aria-labelledby="t-now">
-      <h2 id="t-now">Now</h2>
-      <Sky />
-      <ul class="now-list">{site.now.map((line) => <li>{line}</li>)}</ul>
-    </section>
+    <div class="now-column">
+      <section class="tile now" aria-labelledby="t-now">
+        <h2 id="t-now">Now</h2>
+        <Sky />
+        <ul class="now-list">{site.now.map((line) => <li>{line}</li>)}</ul>
+      </section>
+
+      {tidbits.length > 0 && (
+        <section class="tile tidbits" aria-labelledby="t-tidbits">
+          <h2 id="t-tidbits"><a href="/tidbits/">Tidbits</a></h2>
+          <ul class="items">{tidbits.slice(0, 2).map((t) => (
+            <li><a href={`/tidbits/#${t.id}`}>{t.title}</a>{t.meta && <span>{t.meta}</span>}</li>
+          ))}</ul>
+        </section>
+      )}
+    </div>
 
     <section class="tile projects" aria-labelledby="t-projects">
       <div class="tile-head">
@@ -108,6 +120,8 @@ const posts = (await getCollection('posts', visible))
   .follow { margin: auto 0 0; color: var(--muted); font-size: var(--text-small); }
   .follow a { --ext: var(--ext-muted); color: var(--muted); white-space: nowrap; }
 
+  .now-column { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+  .now { flex: 1; }
   .now-list { margin: 0; padding: 0; list-style: none; display: grid; gap: 10px; }
   .now :global(.dither) { margin: 2px 0; }
 
@@ -135,7 +149,7 @@ const posts = (await getCollection('posts', visible))
 
   @media (min-width: 1260px) {
     .tiles { grid-template-columns: 250px repeat(3, minmax(0, 1fr)); grid-auto-rows: auto; }
-    .now { grid-column: 1; grid-row: 1 / 4; }
+    .now-column { grid-column: 1; grid-row: 1 / 4; }
     .projects { grid-column: 2 / 4; grid-row: 1; }
     .working-to { grid-column: 4; grid-row: 1; }
     .papers { grid-column: 2; grid-row: 2; }

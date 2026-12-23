@@ -1,11 +1,11 @@
 ---
-// One entry in a list (DESIGN.md, "Entries"): Reads, Paper notes, the Posts index, Projects and the Music
+// One entry in a list (DESIGN.md, "Entries"): Reads, Paper notes, Tidbits, the Posts index, Projects and the Music
 // page's Writing. One grid row: the heading and body in the 660px text column, a 40px gap, and the margin
 // note in the 280px column beside them. Below 1100px the margin folds under the heading.
 // Two variants, by whose words they are:
 // - response (Reads, Paper notes): someone else's work. The heading is `On “title”`; the font has no italics,
 //   so the curly quotation marks are what mark the title. The margin holds the author, `when` and the source.
-// - own (Posts, Projects, Music writing): the plain title, with `when` (a date or years) and any links.
+// - own (Tidbits, Posts, Projects, Music writing): the plain title, with `when` and any links.
 // `rule` puts a dotted rule above it, across the text column only: every entry but a list's first gets one.
 import Rule from './Rule.astro';
 import { sourceDomain } from '../lib/toc';
