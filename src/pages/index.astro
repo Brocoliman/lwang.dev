@@ -2,18 +2,21 @@
 import Frame from '../layouts/Frame.astro';
 import Dither from '../components/Dither.astro';
 import Sky from '../components/Sky.astro';
+import TileHeading from '../components/TileHeading.astro';
 import { getCollection } from 'astro:content';
 import { site, visible, fmtDate } from '../site';
 import { music, workingTo } from '../music';
 import { tidbits } from '../lib/tidbits';
 
+const tidbitLimit = 2;
+const listLimit = 3;
 const byRead = (a: any, b: any) => b.data.read.valueOf() - a.data.read.valueOf();
 const projects = (await getCollection('projects', (p) => p.data.section === 'main'))
   .sort((a, b) => a.data.order - b.data.order).slice(0, 3);
-const papers = (await getCollection('papers', visible)).sort(byRead).slice(0, 3);
-const reads = (await getCollection('reads', visible)).sort(byRead).slice(0, 3);
+const papers = (await getCollection('papers', visible)).sort(byRead);
+const reads = (await getCollection('reads', visible)).sort(byRead);
 const posts = (await getCollection('posts', visible))
-  .sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf()).slice(0, 3);
+  .sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf());
 ---
 <Frame>
   <main class="tiles">
@@ -26,8 +29,8 @@ const posts = (await getCollection('posts', visible))
 
       {tidbits.length > 0 && (
         <section class="tile tidbits" aria-labelledby="t-tidbits">
-          <h2 id="t-tidbits"><a href="/tidbits/">Tidbits</a></h2>
-          <ul class="items">{tidbits.slice(0, 2).map((t) => (
+          <TileHeading section="tidbits" title="Tidbits" total={tidbits.filter((t) => !t.draft).length} limit={tidbitLimit} />
+          <ul class="items">{tidbits.slice(0, tidbitLimit).map((t) => (
             <li><a href={`/tidbits/#${t.id}`}>{t.title}</a>{t.meta && <span>{t.meta}</span>}</li>
           ))}</ul>
         </section>
@@ -35,10 +38,9 @@ const posts = (await getCollection('posts', visible))
     </div>
 
     <section class="tile projects" aria-labelledby="t-projects">
-      <div class="tile-head">
-        <h2 id="t-projects"><a href="/projects/">Projects</a></h2>
+      <TileHeading section="projects" title="Projects">
         <a href="/projects/#publications">Publications</a>
-      </div>
+      </TileHeading>
       <ul class="items">
         {projects.map((p) => (
           <li class="project">
@@ -61,23 +63,23 @@ const posts = (await getCollection('posts', visible))
     </section>
 
     <section class="tile papers" aria-labelledby="t-papers">
-      <h2 id="t-papers"><a href="/papers/">Paper notes</a></h2>
+      <TileHeading section="papers" title="Paper notes" total={papers.filter((t) => !t.data.draft).length} limit={listLimit} />
       {papers.length ? (
-        <ul class="items">{papers.map((r) => <li><a href={`/papers/#${r.id}`}>{r.data.title}</a><span>{r.data.author}</span></li>)}</ul>
+        <ul class="items">{papers.slice(0, listLimit).map((r) => <li><a href={`/papers/#${r.id}`}>{r.data.title}</a><span>{r.data.author}</span></li>)}</ul>
       ) : <p class="empty">Notes on papers I've read.</p>}
     </section>
 
     <section class="tile posts" aria-labelledby="t-posts">
-      <h2 id="t-posts"><a href="/posts/">Posts</a></h2>
+      <TileHeading section="posts" title="Posts" total={posts.filter((t) => !t.data.draft).length} limit={listLimit} />
       {posts.length ? (
-        <ul class="items">{posts.map((p) => <li><a href={`/posts/${p.id}/`}>{p.data.title}</a><span>{fmtDate(p.data.date)}</span></li>)}</ul>
+        <ul class="items">{posts.slice(0, listLimit).map((p) => <li><a href={`/posts/${p.id}/`}>{p.data.title}</a><span>{fmtDate(p.data.date)}</span></li>)}</ul>
       ) : <p class="empty">No posts yet.</p>}
     </section>
 
     <section class="tile reads" aria-labelledby="t-reads">
-      <h2 id="t-reads"><a href="/reads/">Reads</a></h2>
+      <TileHeading section="reads" title="Reads" total={reads.filter((t) => !t.data.draft).length} limit={listLimit} />
       {reads.length ? (
-        <ul class="items">{reads.map((r) => <li><a href={`/reads/#${r.id}`}>{r.data.title}</a><span>{r.data.author}</span></li>)}</ul>
+        <ul class="items">{reads.slice(0, listLimit).map((r) => <li><a href={`/reads/#${r.id}`}>{r.data.title}</a><span>{r.data.author}</span></li>)}</ul>
       ) : <p class="empty">Essays and talks, with my take.</p>}
       <p class="follow"><a href="/reads/#follow">Follow</a> {site.follows.map((f, i) => <>{i > 0 && ', '}<a href={f.url}>{f.name}</a></>)}</p>
     </section>
@@ -109,7 +111,6 @@ const posts = (await getCollection('posts', visible))
   /* One step lighter on hover. The tile isn't a link; only its contents are. */
   .tile:hover { background: var(--panel-hover); }
   .tile h2 { font-size: var(--text-name); }
-  .tile-head { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; }
 
   .items { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
   .items > li { display: flex; flex-direction: column; min-width: 0; }
