@@ -66,7 +66,7 @@ const posts = (await getCollection('posts', visible))
       <TileHeading section="papers" title="Paper notes" total={papers.filter((t) => !t.data.draft).length} limit={listLimit} />
       {papers.length ? (
         <ul class="items">{papers.slice(0, listLimit).map((r) => <li><a href={`/papers/#${r.id}`}>{r.data.title}</a><span>{r.data.author}</span></li>)}</ul>
-      ) : <p class="empty">Notes on papers I've read.</p>}
+      ) : <p class="empty">Notes on papers I read</p>}
     </section>
 
     <section class="tile posts" aria-labelledby="t-posts">
