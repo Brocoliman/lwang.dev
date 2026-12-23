@@ -67,7 +67,7 @@ Bold (700) is for headings only: page titles, section headings, entry headings, 
 ### Homepage
 - The content column, 980px. Grid: 250px then three equal columns, 10px gaps, every row sized to its content; tiles in the same row stretch to equal height. The page is as tall as its content and scrolls like any other.
 - Tiles are --panel blocks separated by the 10px gap of --bg. No borders or hairlines. Tile padding is 18px. Each tile has a bold heading that links to its page (Now has no page, so its heading is plain), then its items: a regular-weight title in ink plus a muted meta line.
-- Tidbits, Paper notes, Posts and Reads show a “View all {count}” link to the right of the heading when the published count exceeds the tile’s limit. The count excludes drafts, even in preview. The link uses muted 13px text with a thin underline and the usual accent underline on hover.
+- Tidbits, Paper notes, Posts and Reads show “View all {count}” at the right when the published count exceeds the tile’s limit. The count excludes drafts, even in preview. It uses muted 13px text with a thin underline. The heading and count form one link with a single tab stop. Hover or keyboard focus underlines both in the accent color.
 - Placement:
   - Now and Tidbits share column 1 across rows 1–3. Now fills the space above Tidbits. Now shows the live sky (see "Motion"), the city switch, then the lines in `site.now`.
   - Tidbits shows up to two entries, newest first. Each title links to its anchor on /tidbits/ and has the optional margin text below it. The tile disappears when there are no visible entries.
