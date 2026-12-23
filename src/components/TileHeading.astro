@@ -1,5 +1,5 @@
 ---
-// Homepage headings with a second link on the right (DESIGN.md, "Homepage").
+// Homepage headings share a link with their count. Publications has its own link (DESIGN.md, "Homepage").
 interface Props {
   section: string;
   title: string;
@@ -8,20 +8,28 @@ interface Props {
 }
 const { section, title, total = 0, limit = 0 } = Astro.props;
 const href = `/${section}/`;
+const showCount = total > limit;
 ---
 <div class="tile-head">
-  <h2 id={`t-${section}`}><a href={href}>{title}</a></h2>
-  {total > limit && (
-    <a class="view-all" href={href} aria-label={`View all ${total} ${title.toLowerCase()}`}>View all {total}</a>
-  )}
+  <h2 id={`t-${section}`} class:list={{ counted: showCount }}>
+    <a href={href}>
+      <span>{title}</span>
+      {showCount && <span class="view-all">View all {total}</span>}
+    </a>
+  </h2>
   <slot />
 </div>
 
 <style>
-  .tile-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+  .tile-head, .counted a { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
   h2 { font-size: var(--text-name); }
+  .counted { flex: 1; }
   .view-all {
-    color: var(--muted); font-size: var(--text-small); white-space: nowrap;
-    text-decoration-line: underline; text-underline-offset: 3px;
+    color: var(--muted); font-size: var(--text-small); font-weight: 400; line-height: 1.5; white-space: nowrap;
+    text-decoration: underline; text-underline-offset: 3px;
+  }
+  .counted a:hover { text-decoration: none; }
+  .counted a:is(:hover, :focus-visible) span {
+    text-decoration: underline 2px var(--accent); text-underline-offset: 3px;
   }
 </style>
