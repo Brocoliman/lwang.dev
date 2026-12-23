@@ -1,17 +1,29 @@
-<!-- Add the newest note here. Start with ## and a title, then write the note below. -->
+## Neural thickets
 
-## Zeugma
+*Dec 23, 2026*
 
-<!-- draft -->
+Research on weight space geometry shows that post-training is mostly selecting a neighbor rather than newly learning proximal representations
 
-*Vocabulary · Dec 23, 2026*
+## Compression is intelligence
 
-“She lost her keys and her patience.” One verb does two jobs, one literal and one figurative.
+*Dec 23, 2026*
 
-## Label leakage
+Whether lossy or lossless, it's about representation and pattern-finding
 
-<!-- draft -->
+## Kolmogorov Complexity
 
-*ML · Dec 22, 2026*
+*Dec 21, 2026*
 
-Imagine predicting whether a customer will cancel a subscription. If the training data includes the date of the cancellation email, even a blank date can give away the answer.
+Length of shortest program needed to output a certain string, usually measured in bits. This is incomputable, per halting problem, Godel incompleteness...
+
+## Convergent Realism
+
+*Dec 19, 2026*
+
+That every iteration of a scientific theory gets closer to the Platonic truth. The Platonic truth being the actual truth of the universe, independent of biases and relativism introduced by the human-constructed perception via both science and arts.
+
+## Qualia
+
+*Oct 22, 2026*
+
+Phenomenological, the feeling of seeing "blue", the senses; it is epistemically relative, and unobservable by other viewers, your own precious experience
