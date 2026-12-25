@@ -3,9 +3,9 @@ title: "Play first"
 date: 2026-12-21
 ---
 
-Right now my modality of working is that I first want to read the paper and have a very good grasp of how an algorithm works first, and THEN play around with the model (and sometimes I end up not even playing around with the model that much). I’ve been barring myself from just feeling free to play with a new thing first without knowing how it works, and then dig into the theoretical underpinnings after.
+Right now my modality of working is that I first want to read the paper and have a very good grasp of how an algorithm works first, and *then* play around with the model (and sometimes I end up not even playing around with the model that much). I’ve been barring myself from just feeling free to play with a new thing first without knowing how it works, and then dig into the theoretical underpinnings after.
 
-This is similar to what my former music teacher John taught. We spent time learning chords, he would have these classes where he would just teach me chords and ways to use them on his piano, these lasted about 20 minutes, of just chords, and playing around, and him experimenting. I observed carefully what he did, but how he did it so effortlessly was a black box.
+This is similar to what my former music teacher John taught. We spent time learning chords, we would have these classes where he would just teach me chords and ways to use them on his piano. Put a melody on top, it works; fix the melody, put new chords beneath, it works. These lasted about 20 minutes of just chords, and playing around, and him experimenting. I observed carefully what he did, but how he did it so effortlessly was a black box.
 
 John blazed on the piano in “terror chords”, graced the notes with ambivalent, pastel quartal tones, induced jazz dissonances, recycled “Mary had a little lamb” into cinematic, sorrowful, triumphant renditions, a medium-agnostic mixer of music, an orchestrator on the piano.
 

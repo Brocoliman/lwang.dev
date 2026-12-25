@@ -1,6 +1,18 @@
 # lwang.dev
 
-Lucas Wang's personal site: Astro 7, static, deployed to GitHub Pages on every push to `main`. Design work happens on feature branches (currently `redesign-dither`). Never push unless asked.
+Lucas Wang's personal site: Astro 7, static, deployed to GitHub Pages on every push to `main`. Never push unless asked.
+
+## Writing and publishing
+Write and commit on the local `drafts` branch. Never push it or merge it into `main`. GitHub is public. Draft flags hide content on the site, but anyone can read files pushed to GitHub.
+
+When asked to deploy all non-draft changes, publish finished entries and updates to existing posts. If the request names only specific changes, limit the deployment to those changes.
+
+1. Commit work in progress on `drafts`. Start with a clean working tree. Run `git switch main` and `git pull --ff-only origin main`.
+2. Review `git diff --name-status main...drafts` and inspect each candidate. Skip files marked `draft: true`, Tidbits marked `<!-- draft -->`, and unrelated work. Leave existing public copies of unfinished files unchanged.
+3. For each approved file, check `git diff main drafts -- <path>`. If the entire file is ready and preserves any newer edits on `main`, copy it with `git restore --source=drafts --worktree -- <path>`. For shared files or mixed changes, copy only the finished edits. Stage only the selected paths with `git add -- <paths>`.
+4. Review `git diff --cached` for private text and unintended deletions. Run `env -u SHOW_DRAFTS npm run build` and check the expected pages in `dist/`.
+5. Commit on `main`, run `git push origin main`, and verify the GitHub Pages deployment and live pages.
+6. Run `git switch drafts` and `git merge main`. Check `git status` and `git diff --name-status main drafts` to confirm unpublished work is still local. Leave `drafts` checked out.
 
 ## Sources of truth
 - **DESIGN.md** is the spec for every visual and behavioral rule: tokens, layout, entries, rules, whole dots, motion, the player. Read the relevant section before changing UI, and update it in the same change. Many components open with a comment pointing to their DESIGN.md section; keep those comments accurate.
@@ -36,5 +48,5 @@ npm run dither                                # regenerate dithered images after
 
 ## Working style
 - Read each file's current state before editing. The user sometimes edits files between sessions.
-- Commit work in progress before starting a new round. Commit on the branch; don't push.
+- Commit work in progress on `drafts` before starting a new round. Push only when asked to deploy or push.
 - Write code comments and DESIGN.md in plain, concrete sentences that match the surrounding density.
