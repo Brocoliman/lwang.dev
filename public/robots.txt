@@ -1,0 +1,10 @@
+# Opt out of training crawls while keeping search and user requests available.
+User-agent: GPTBot
+Disallow: /
+
+User-agent: ClaudeBot
+Disallow: /
+
+User-agent: *
+Allow: /
+Content-Signal: ai-train=no
