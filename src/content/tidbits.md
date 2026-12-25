@@ -1,3 +1,9 @@
+## Gegenwartsschrumpfung - "contraction of the present"
+
+*Dec 25, 2026*
+
+Merry Christmas everybody. 1000 to 1100 AD is not far apart-- materially, socially, technologically. It was not a long shot to predict life in the 1600s from the 1500s either. Fast forward after industrialization, modernization, globalization, digitization... now we cannot even picture the world in 5 years. As we reach the present, we must use the log scale, or the log-log scale, to make sense of our seemingly unfettered advancement
+
 ## Neural thickets
 
 *Dec 23, 2026*
