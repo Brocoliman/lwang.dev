@@ -6,6 +6,7 @@ import TileHeading from '../components/TileHeading.astro';
 import { getCollection } from 'astro:content';
 import { site, visible, fmtDate } from '../site';
 import { music, workingTo } from '../music';
+import { getListedPosts } from '../lib/posts';
 import { tidbits } from '../lib/tidbits';
 
 const tidbitLimit = 2;
@@ -15,8 +16,7 @@ const projects = (await getCollection('projects', (p) => p.data.section === 'mai
   .sort((a, b) => a.data.order - b.data.order).slice(0, 3);
 const papers = (await getCollection('papers', visible)).sort(byRead);
 const reads = (await getCollection('reads', visible)).sort(byRead);
-const posts = (await getCollection('posts', visible))
-  .sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf());
+const posts = await getListedPosts();
 ---
 <Frame>
   <main class="tiles">
@@ -72,7 +72,7 @@ const posts = (await getCollection('posts', visible))
     <section class="tile posts" aria-labelledby="t-posts">
       <TileHeading section="posts" title="Posts" total={posts.filter((t) => !t.data.draft).length} limit={listLimit} />
       {posts.length ? (
-        <ul class="items">{posts.slice(0, listLimit).map((p) => <li><a href={`/posts/${p.id}/`}>{p.data.title}</a><span>{fmtDate(p.data.date)}</span></li>)}</ul>
+        <ul class="items">{posts.slice(0, listLimit).map((p) => <li><a href={`/posts/${p.id}/`}>{p.data.title}</a><span>{fmtDate(p.listedDate)}</span></li>)}</ul>
       ) : <p class="empty">No posts yet.</p>}
     </section>
 
