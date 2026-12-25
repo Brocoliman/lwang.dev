@@ -13,4 +13,4 @@ Then I’d go home, and then search videos on the *half diminished* chord, and s
 
 And now in college I’ve had less time to play piano and compose than I’d hoped, but the lesson remains: you don’t need to understand a black box to be allowed to experiment with it first.
 
-John encouraged me to play, repeat, and even set in my memory the chord progressions that the Open Studio Jazz videos was teaching. He argued that too often, people become satisfied merely at the chord numbers (take the `ii/vi > V7#9/vi > vi`, the “*tritone sub*”) without actually playing them chords and seeing what these chords “look like” on the piano, how they really interface across our vision, our hearing, and the rest of our senses.
+John encouraged me to play, repeat, and even set in my memory the chord progressions that the Open Studio Jazz videos was teaching. He argued that too often, people become satisfied merely at the chord numbers (wow at the `ii/vi > V7#9/vi > vi`, or loving the “*tritone sub*”) without actually playing them chords and seeing what these chords “look like” on the piano, how they really interface across our vision, our hearing, and the rest of our senses.
